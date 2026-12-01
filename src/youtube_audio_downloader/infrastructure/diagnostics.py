@@ -1,0 +1,155 @@
+"""Diagnóstico de dependências externas (RF-022)."""
+
+import re
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from importlib import metadata
+
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+# (nome, executável, args, regex de versão, versão mínima) — espelha os mínimos do yt-dlp.
+JS_RUNTIMES: tuple[tuple[str, str, list[str], str, tuple[int, ...]], ...] = (
+    ("deno", "deno", ["--version"], r"^deno (\S+)", (2, 3, 0)),
+    ("node", "node", ["--version"], r"^v(\S+)", (22, 0, 0)),
+    ("bun", "bun", ["--version"], r"^(\S+)", (1, 2, 11)),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyStatus:
+    name: str
+    available: bool
+    required: bool
+    version: str | None = None
+    path: str | None = None
+    detail: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class DependencyReport:
+    items: list[DependencyStatus] = field(default_factory=list)
+    js_runtime: str | None = None
+
+    @property
+    def ok(self) -> bool:
+        return all(i.available for i in self.items if i.required)
+
+    def get(self, name: str) -> DependencyStatus | None:
+        return next((i for i in self.items if i.name == name), None)
+
+
+def _version_tuple(version: str) -> tuple[int, ...]:
+    return tuple(int(p) for p in re.findall(r"\d+", version)[:3])
+
+
+class DependencyDiagnostics:
+    def __init__(
+        self,
+        which: Callable[[str], str | None] = shutil.which,
+        run_version: Callable[[str, list[str]], str | None] | None = None,
+        package_version: Callable[[str], str | None] | None = None,
+    ):
+        self._which = which
+        self._run = run_version or self._default_run
+        self._pkg = package_version or self._default_pkg
+
+    @staticmethod
+    def _default_run(path: str, args: list[str]) -> str | None:
+        try:
+            out = subprocess.run(
+                [path, *args], capture_output=True, text=True, timeout=10,
+                creationflags=_NO_WINDOW, encoding="utf-8", errors="replace",
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return (out.stdout or out.stderr).strip() or None
+
+    @staticmethod
+    def _default_pkg(name: str) -> str | None:
+        try:
+            return metadata.version(name)
+        except metadata.PackageNotFoundError:
+            return None
+
+    def _package(self, name: str, required: bool, hint: str) -> DependencyStatus:
+        version = self._pkg(name)
+        return DependencyStatus(
+            name=name, available=version is not None, required=required,
+            version=version, detail="" if version else hint,
+        )
+
+    def _binary(self, name: str, regex: str, hint: str) -> DependencyStatus:
+        path = self._which(name)
+        if not path:
+            return DependencyStatus(name=name, available=False, required=True, detail=hint)
+        out = self._run(path, ["-version"])
+        match = re.search(regex, out or "", re.M)
+        if not match:
+            return DependencyStatus(
+                name=name, available=False, required=True, path=path,
+                detail="Executável encontrado, mas não respondeu ao -version.",
+            )
+        return DependencyStatus(name=name, available=True, required=True,
+                                version=match.group(1), path=path)
+
+    def _js_runtime(self) -> tuple[DependencyStatus, str | None]:
+        found: list[str] = []
+        for name, exe, args, regex, minimum in JS_RUNTIMES:
+            path = self._which(exe)
+            if not path:
+                continue
+            match = re.search(regex, self._run(path, args) or "", re.M)
+            if not match:
+                continue
+            version = match.group(1)
+            if _version_tuple(version) >= minimum:
+                return DependencyStatus(
+                    name="runtime JS", available=True, required=True,
+                    version=f"{name} {version}", path=path,
+                ), name
+            found.append(f"{name} {version} (mínimo {'.'.join(map(str, minimum))})")
+        detail = (
+            "Versão não suportada: " + ", ".join(found) if found
+            else "Instale Deno (recomendado), Node.js 22+ ou Bun para extração do YouTube."
+        )
+        return DependencyStatus(name="runtime JS", available=False, required=True, detail=detail), None
+
+    def inspect(self) -> DependencyReport:
+        js_status, js_name = self._js_runtime()
+        items = [
+            DependencyStatus(name="Python", available=True, required=True,
+                             version=sys.version.split()[0], path=sys.executable),
+            self._package("yt-dlp", True, "Instale o pacote yt-dlp."),
+            self._package("yt-dlp-ejs", True, "Instale yt-dlp[default] para obter o yt-dlp-ejs."),
+            js_status,
+            self._binary("ffmpeg", r"^ffmpeg version (\S+)",
+                         "FFmpeg não encontrado no PATH. Necessário para converter o áudio."),
+            self._binary("ffprobe", r"^ffprobe version (\S+)",
+                         "ffprobe não encontrado no PATH. Necessário para validar o arquivo final."),
+            self._package("flet", True, "Instale o pacote flet."),
+            self._package("flet-video", False, "Sem flet-video o preview abre no navegador."),
+        ]
+        return DependencyReport(items=items, js_runtime=js_name)
+
+
+def format_report(report: DependencyReport) -> str:
+    lines = []
+    for i in report.items:
+        mark = "OK " if i.available else ("FALTA" if i.required else "opc.")
+        lines.append(f"[{mark:5}] {i.name:<11} {i.version or '-':<22} {i.detail}")
+    lines.append("")
+    lines.append("Tudo pronto." if report.ok else "Há dependências obrigatórias ausentes.")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    report = DependencyDiagnostics().inspect()
+    print(format_report(report))
+    sys.exit(0 if report.ok else 1)
+
+
+if __name__ == "__main__":
+    main()
