@@ -154,3 +154,18 @@ def test_diagnostics_flet_video_is_optional():
     pkgs = {k: v for k, v in ALL_PKGS.items() if k != "flet-video"}
     r = _diag({"ffmpeg": "", "ffprobe": "", "node": ""}, pkgs).inspect()
     assert r.ok and not r.get("flet-video").available
+
+
+@pytest.mark.skipif(__import__("sys").platform != "win32", reason="registro do Windows")
+def test_which_falls_back_to_registry_path(monkeypatch):
+    from youtube_audio_downloader.infrastructure import diagnostics
+
+    calls = []
+
+    def fake_which(name, path=None):
+        calls.append(path)
+        return None if path is None else f"{name}.exe"
+
+    monkeypatch.setattr(diagnostics.shutil, "which", fake_which)
+    assert diagnostics.which_with_fresh_path("ffmpeg") == "ffmpeg.exe"
+    assert calls[0] is None and calls[1]  # 2ª busca usa o PATH lido do registro

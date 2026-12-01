@@ -49,6 +49,54 @@ PROFILES: dict[str, AudioProfile] = {p.id: p for p in (MP3_320, MP3_VBR_HIGH)}
 DEFAULT_PROFILE_ID = MP3_320.id
 
 
+THEMES = ("dark", "light")
+SEARCH_LIMIT_OPTIONS = (6, 12, 24, 48)
+MAX_CONCURRENCY = 1  # §12.2: concorrência inicial 1
+
+
+@dataclass(frozen=True, slots=True)
+class AppSettings:
+    """Somente preferências não sensíveis (§14). Nunca cookies, tokens ou URLs de mídia."""
+
+    theme: str = "dark"
+    default_output_dir: str | None = None
+    audio_profile: str = DEFAULT_PROFILE_ID
+    initial_search_limit: int = 12
+    download_concurrency: int = 1
+    preview_fallback: str = "browser"
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "AppSettings":
+        """Tolerante: chaves desconhecidas são ignoradas e valores inválidos voltam ao padrão."""
+        d = cls()
+        theme = data.get("theme")
+        out_dir = data.get("default_output_dir")
+        profile = data.get("audio_profile")
+        limit = data.get("initial_search_limit")
+        conc = data.get("download_concurrency")
+        return cls(
+            theme=theme if theme in THEMES else d.theme,
+            default_output_dir=out_dir if isinstance(out_dir, str) and out_dir.strip() else None,
+            audio_profile=profile if profile in PROFILES else d.audio_profile,
+            initial_search_limit=limit if limit in SEARCH_LIMIT_OPTIONS else d.initial_search_limit,
+            download_concurrency=(
+                conc if isinstance(conc, int) and 1 <= conc <= MAX_CONCURRENCY
+                else d.download_concurrency
+            ),
+            preview_fallback="browser",
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "theme": self.theme,
+            "default_output_dir": self.default_output_dir,
+            "audio_profile": self.audio_profile,
+            "initial_search_limit": self.initial_search_limit,
+            "download_concurrency": self.download_concurrency,
+            "preview_fallback": self.preview_fallback,
+        }
+
+
 @dataclass(frozen=True, slots=True)
 class Video:
     id: str

@@ -1,0 +1,55 @@
+"""Validação da pasta de destino (§16, RF-010)."""
+
+import shutil
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from youtube_audio_downloader.config.defaults import MIN_FREE_BYTES
+from youtube_audio_downloader.domain.errors import FileSystemError
+
+
+@dataclass(frozen=True, slots=True)
+class FolderCheck:
+    path: Path
+    exists: bool
+    free_bytes: int | None
+
+
+def _nearest_existing(path: Path) -> Path | None:
+    for candidate in (path, *path.parents):
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def validate_output_dir(raw: str | Path, min_free_bytes: int = MIN_FREE_BYTES) -> FolderCheck:
+    """Confere se a pasta existe (ou pode ser criada), é gravável e tem espaço. Não cria nada."""
+    if not str(raw).strip():
+        raise FileSystemError("Nenhuma pasta selecionada.")
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        raise FileSystemError("Escolha uma pasta com caminho absoluto.")
+    if path.exists() and not path.is_dir():
+        raise FileSystemError("O caminho escolhido não é uma pasta.")
+
+    base = path if path.exists() else _nearest_existing(path)
+    if base is None or not base.is_dir():
+        raise FileSystemError("A pasta não existe e não pode ser criada.")
+    try:
+        with tempfile.NamedTemporaryFile(dir=base, prefix=".yad-write-test-"):
+            pass
+    except OSError as exc:
+        raise FileSystemError(
+            "Sem permissão de escrita nesta pasta. Escolha outra.", detail=repr(exc)
+        ) from exc
+
+    try:
+        free = shutil.disk_usage(base).free
+    except OSError:
+        free = None
+    if free is not None and free < min_free_bytes:
+        raise FileSystemError(
+            f"Espaço livre insuficiente ({free // (1024 * 1024)} MB). Escolha outra pasta."
+        )
+    return FolderCheck(path=path.resolve(), exists=path.exists(), free_bytes=free)

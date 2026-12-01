@@ -1,5 +1,6 @@
 """Diagnóstico de dependências externas (RF-022)."""
 
+import os
 import re
 import shutil
 import subprocess
@@ -41,6 +42,30 @@ class DependencyReport:
         return next((i for i in self.items if i.name == name), None)
 
 
+def which_with_fresh_path(name: str) -> str | None:
+    """shutil.which com fallback no PATH atual do registro do Windows.
+
+    Um processo iniciado antes de instalar FFmpeg (ex.: via winget) herda um PATH antigo.
+    """
+    found = shutil.which(name)
+    if found or sys.platform != "win32":
+        return found
+    import winreg
+
+    parts: list[str] = []
+    for root, key in (
+        (winreg.HKEY_CURRENT_USER, "Environment"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+    ):
+        try:
+            with winreg.OpenKey(root, key) as handle:
+                value, _ = winreg.QueryValueEx(handle, "Path")
+        except OSError:
+            continue
+        parts.append(os.path.expandvars(value))
+    return shutil.which(name, path=os.pathsep.join(parts)) if parts else None
+
+
 def _version_tuple(version: str) -> tuple[int, ...]:
     return tuple(int(p) for p in re.findall(r"\d+", version)[:3])
 
@@ -48,7 +73,7 @@ def _version_tuple(version: str) -> tuple[int, ...]:
 class DependencyDiagnostics:
     def __init__(
         self,
-        which: Callable[[str], str | None] = shutil.which,
+        which: Callable[[str], str | None] = which_with_fresh_path,
         run_version: Callable[[str, list[str]], str | None] | None = None,
         package_version: Callable[[str], str | None] | None = None,
     ):

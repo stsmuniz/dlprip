@@ -1,0 +1,108 @@
+"""Estado inicial: campo central, instrução curta e aviso de responsabilidade (§8.2, §5)."""
+
+from collections.abc import Awaitable, Callable
+
+import flet as ft
+
+from youtube_audio_downloader.config.defaults import APP_NAME
+from youtube_audio_downloader.ui.context import UiContext
+
+INPUT_HINT = "Cole a URL de um vídeo ou playlist, ou digite termos de pesquisa"
+EMPTY_INPUT_ERROR = "Digite uma URL ou termos de pesquisa."
+RESPONSIBILITY_NOTICE = (
+    "Use apenas com conteúdos que você tem direito de baixar ou cuja transferência "
+    "seja autorizada pela plataforma e pelos titulares."
+)
+
+
+def build_input(ctx: UiContext, on_submit: Callable[[str], Awaitable[None]], *, large: bool) -> ft.TextField:
+    p = ctx.palette
+
+    async def submit(e):
+        await on_submit(e.control.value or "")
+
+    return ft.TextField(
+        hint_text=INPUT_HINT,
+        prefix_icon=ft.Icons.SEARCH,
+        autofocus=large,
+        filled=True,
+        fill_color=p.surface,
+        border_radius=28 if large else 22,
+        border_color=p.outline,
+        focused_border_color=p.accent,
+        text_size=16 if large else 14,
+        content_padding=ft.Padding.symmetric(horizontal=20, vertical=18 if large else 10),
+        expand=True,
+        on_submit=submit,
+    )
+
+
+class HomeView:
+    def __init__(self, ctx: UiContext, on_submit: Callable[[str], Awaitable[None]],
+                 on_open_diagnostics: Callable[[], Awaitable[None]]):
+        p = ctx.palette
+        self._on_submit = on_submit
+        self.field = build_input(ctx, on_submit, large=True)
+
+        async def click(_e):
+            await on_submit(self.field.value or "")
+
+        async def open_diag(_e):
+            await on_open_diagnostics()
+
+        submit_btn = ft.FilledButton(
+            "Buscar", icon=ft.Icons.ARROW_FORWARD, on_click=click, height=52,
+            tooltip="Pesquisar ou abrir a URL (Enter)",
+        )
+        self._diag_text = ft.Text("", color=p.text, size=13, expand=True)
+        self.diag_banner = ft.Container(
+            ft.Row([
+                ft.Icon(ft.Icons.WARNING_AMBER_ROUNDED, color=p.warning),
+                self._diag_text,
+                ft.TextButton("Ver diagnóstico", on_click=open_diag),
+            ]),
+            bgcolor=p.surface, border=ft.Border.all(1, p.warning), border_radius=10,
+            padding=ft.Padding.symmetric(horizontal=14, vertical=6), visible=False, width=760,
+        )
+
+        self.control = ft.Container(
+            ft.Column(
+                [
+                    ft.Icon(ft.Icons.MUSIC_NOTE_ROUNDED, size=56, color=p.accent),
+                    ft.Text(APP_NAME, size=30, weight=ft.FontWeight.BOLD, color=p.text),
+                    ft.Text(
+                        "Encontre um vídeo ou playlist, confira as informações e salve o áudio.",
+                        size=15, color=p.muted, text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Container(height=12),
+                    ft.Container(
+                        ft.Row([self.field, submit_btn],
+                               vertical_alignment=ft.CrossAxisAlignment.START),
+                        width=760,
+                    ),
+                    ft.Row(
+                        [ft.Icon(ft.Icons.INFO_OUTLINE, size=16, color=p.muted),
+                         ft.Text(RESPONSIBILITY_NOTICE, size=12, color=p.muted, width=700)],
+                        alignment=ft.MainAxisAlignment.CENTER, width=760,
+                    ),
+                    ft.Container(height=8),
+                    self.diag_banner,
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=10,
+                tight=True,
+            ),
+            alignment=ft.Alignment.CENTER,
+            expand=True,
+            padding=24,
+        )
+
+    def show_input_error(self, message: str | None) -> None:
+        self.field.error = message
+
+    def show_missing_dependencies(self, names: list[str]) -> None:
+        self.diag_banner.visible = bool(names)
+        self._diag_text.value = (
+            "Dependências obrigatórias ausentes: " + ", ".join(names) + "." if names else ""
+        )

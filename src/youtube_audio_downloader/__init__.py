@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from youtube-audio-downloader!")
+    from youtube_audio_downloader.app import run
+
+    run()
