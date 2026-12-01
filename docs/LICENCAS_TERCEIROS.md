@@ -44,8 +44,17 @@ O próprio DLPRIP é distribuído sob a licença MIT (arquivo `LICENSE`).
 | Pacote | Versão | Licença |
 |---|---|---|
 | altgraph | 0.17.5 | MIT License |
+| arrow | 1.4.0 | Apache Software License |
+| binaryornot | 0.4.4 | BSD License |
+| chardet | 5.2.0 | GNU Lesser General Public License v2 or later (LGPLv2+) |
+| click | 8.5.1 | BSD-3-Clause |
 | colorama | 0.4.6 | BSD License |
+| cookiecutter | 2.7.1 | VERIFICAR (não declarada nos metadados) |
+| flet-cli | 1.1.4 | Apache-2.0 |
+| flet-platform-assets | 1.1.4 | Apache-2.0 |
 | iniconfig | 2.3.1 | MIT |
+| Jinja2 | 3.1.6 | BSD License |
+| MarkupSafe | 3.0.4 | BSD-3-Clause |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pefile | 2024.8.26 | MIT |
 | pillow | 13.0.0 | MIT-CMU |
@@ -53,8 +62,16 @@ O próprio DLPRIP é distribuído sob a licença MIT (arquivo `LICENSE`).
 | pyinstaller | 6.22.3 | GNU General Public License v2 (GPLv2) |
 | pyinstaller-hooks-contrib | 2026.10 | Apache Software License; GNU General Public License v2 (GPLv2) |
 | pytest | 9.2.0 | MIT |
+| python-dateutil | 4.0.0 | BSD-3-Clause |
+| python-slugify | 9.2.0 | MIT |
 | pywin32-ctypes | 0.2.3 | BSD-3-Clause |
+| PyYAML | 6.0.4 | MIT License |
+| qrcode | 8.2 | BSD License; Other/Proprietary License |
+| resvg_py | 0.5.0 | VERIFICAR (não declarada nos metadados) |
 | setuptools | 84.2.1 | MIT |
+| text-unidecode | 1.3 | Artistic License; GNU General Public License (GPL); GNU General Public License v2 or later (GPLv2+) |
+| tzdata | 2026.6 | Apache-2.0 |
+| watchdog | 7.1.1 | Apache-2.0 |
 
 ## Componentes externos
 
