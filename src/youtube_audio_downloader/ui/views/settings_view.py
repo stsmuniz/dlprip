@@ -50,6 +50,8 @@ class SettingsView:
             segments=[
                 ft.Segment(value="dark", label=ft.Text("Escuro"), icon=ft.Icon(ft.Icons.DARK_MODE)),
                 ft.Segment(value="light", label=ft.Text("Claro"), icon=ft.Icon(ft.Icons.LIGHT_MODE)),
+                ft.Segment(value="system", label=ft.Text("Sistema"),
+                           icon=ft.Icon(ft.Icons.BRIGHTNESS_AUTO)),
             ],
             on_change=lambda e: self._set(theme=list(e.control.selected)[0]),
         )
@@ -133,7 +135,7 @@ class SettingsView:
             return
         self._draft = self._saved
         self._set()
-        self._ctx.toast("Configurações salvas.")
+        # o shell exibe o aviso depois de aplicar o tema (paleta correta)
         await self._on_saved(previous, self._saved)
 
     # --- diagnóstico -----------------------------------------------------------

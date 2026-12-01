@@ -1,6 +1,9 @@
 """Validação da pasta de destino (§16, RF-010)."""
 
+import os
 import shutil
+import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -53,3 +56,17 @@ def validate_output_dir(raw: str | Path, min_free_bytes: int = MIN_FREE_BYTES) -
             f"Espaço livre insuficiente ({free // (1024 * 1024)} MB). Escolha outra pasta."
         )
     return FolderCheck(path=path.resolve(), exists=path.exists(), free_bytes=free)
+
+
+def open_in_file_manager(path: Path) -> None:
+    """Abre a pasta no gerenciador de arquivos; se for um arquivo, seleciona-o."""
+    path = Path(path)
+    if sys.platform == "win32":
+        if path.is_file():
+            subprocess.Popen(["explorer", "/select,", str(path)])
+        else:
+            os.startfile(path)  # noqa: S606 - caminho local escolhido pelo usuário
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", str(path)] if path.is_file() else ["open", str(path)])
+    else:
+        subprocess.Popen(["xdg-open", str(path.parent if path.is_file() else path)])

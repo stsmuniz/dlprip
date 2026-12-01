@@ -1,14 +1,37 @@
 """Construção de opções do yt-dlp. Único lugar que traduz AudioProfile → FFmpeg (§10.4)."""
 
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from youtube_audio_downloader.domain.models import AudioProfile, BitrateMode
+from youtube_audio_downloader.infrastructure.diagnostics import DependencyReport
 from youtube_audio_downloader.infrastructure.logging_setup import YtDlpLogger
 
 OUTPUT_TEMPLATE = "%(title)s [%(id)s].%(ext)s"
 
 
-def base_options(js_runtime: str | None) -> dict[str, Any]:
+@dataclass(frozen=True, slots=True)
+class ToolPaths:
+    """Ferramentas externas detectadas pelo diagnóstico."""
+
+    js_runtime: str | None = None
+    ffmpeg: str | None = None
+    ffprobe: str | None = None
+
+    @classmethod
+    def from_report(cls, report: DependencyReport | None) -> "ToolPaths":
+        if report is None:
+            return cls()
+
+        def path(name: str) -> str | None:
+            item = report.get(name)
+            return item.path if item and item.available else None
+
+        return cls(js_runtime=report.js_runtime, ffmpeg=path("ffmpeg"), ffprobe=path("ffprobe"))
+
+
+def base_options(tools: ToolPaths) -> dict[str, Any]:
     """Opções novas a cada operação; nunca compartilhar instâncias entre jobs (§9.4)."""
     opts: dict[str, Any] = {
         "quiet": True,
@@ -16,10 +39,13 @@ def base_options(js_runtime: str | None) -> dict[str, Any]:
         "no_warnings": False,
         "logger": YtDlpLogger(),
         "noplaylist": True,
+        "extract_flat": "in_playlist",  # coleções não são resolvidas item a item ao consultar
         "socket_timeout": 20,
     }
-    if js_runtime:
-        opts["js_runtimes"] = {js_runtime: {}}
+    if tools.js_runtime:
+        opts["js_runtimes"] = {tools.js_runtime: {}}
+    if tools.ffmpeg:
+        opts["ffmpeg_location"] = str(Path(tools.ffmpeg).parent)
     return opts
 
 
@@ -42,15 +68,25 @@ def audio_postprocessors(profile: AudioProfile) -> list[dict[str, Any]]:
     }]
 
 
-def download_options(js_runtime: str | None, profile: AudioProfile, output_dir: str) -> dict[str, Any]:
-    opts = base_options(js_runtime)
+def download_options(
+    tools: ToolPaths,
+    profile: AudioProfile,
+    output_dir: str | Path,
+    temp_dir: str | Path | None = None,
+    outtmpl: str = OUTPUT_TEMPLATE,
+) -> dict[str, Any]:
+    opts = base_options(tools)
+    paths = {"home": str(output_dir)}
+    if temp_dir is not None:
+        paths["temp"] = str(temp_dir)  # intermediários ficam fora da pasta do usuário
     opts.update({
         "format": "bestaudio/best",
-        "paths": {"home": output_dir},
-        "outtmpl": {"default": OUTPUT_TEMPLATE},
+        "paths": paths,
+        "outtmpl": {"default": outtmpl},
         "restrictfilenames": False,
         "windowsfilenames": True,
         "overwrites": False,
+        "continuedl": False,
         "postprocessors": audio_postprocessors(profile),
     })
     return opts

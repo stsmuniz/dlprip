@@ -18,6 +18,6 @@ class UiContext:
     def toast(self, message: str, error: bool = False) -> None:
         p = self.palette
         self.page.show_dialog(ft.SnackBar(
-            ft.Text(message, color=p.on_accent if not error else "#FFFFFF"),
+            ft.Text(message, color="#FFFFFF" if error else p.text),
             bgcolor=p.error if error else p.surface_high,
         ))

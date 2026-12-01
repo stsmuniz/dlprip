@@ -1,11 +1,15 @@
 """Adaptador do yt-dlp para consulta de metadados e fonte de preview (§19 YouTubeGateway)."""
 
 import logging
+import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import yt_dlp
+from yt_dlp.networking import Request
+from yt_dlp.networking.exceptions import HTTPError, RequestError
 from yt_dlp.utils import DownloadError, ExtractorError
 
 from youtube_audio_downloader.domain.errors import (
@@ -19,7 +23,7 @@ from youtube_audio_downloader.domain.errors import (
 )
 from youtube_audio_downloader.domain.models import PreviewSource, Video
 from youtube_audio_downloader.infrastructure.logging_setup import redact
-from youtube_audio_downloader.infrastructure.ytdlp.options import base_options
+from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths, base_options
 
 log = logging.getLogger("yad.gateway")
 
@@ -28,12 +32,32 @@ PREVIEW_FORMAT = (
     "/best[vcodec!=none][acodec!=none]/best"
 )
 
+# O YouTube pode responder 403 por alguns segundos a uma URL de mídia recém-emitida.
+# O download do yt-dlp tolera isso com retries; o player embutido não. Por isso o preview
+# só é entregue depois que a URL responde 2xx.
+PREVIEW_READY_TIMEOUT = 12.0
+PREVIEW_READY_INTERVAL = 0.75
+_RETRYABLE_STATUS = {403, 429, None}
+PREVIEW_NOT_READY_MESSAGE = (
+    "O site não liberou o vídeo para o player embutido a tempo. "
+    "Tente novamente ou use “Abrir no navegador”."
+)
 
-def video_from_info(info: dict[str, Any]) -> Video:
+
+MULTIPLE_ITEMS_MESSAGE = (
+    "Este link contém vários itens (playlist ou coleção). "
+    "O download em lote será implementado no milestone M4."
+)
+LIVE_MESSAGE = "Transmissões ao vivo em andamento não são suportadas."
+
+
+def video_from_info(info: dict[str, Any], fallback_url: str | None = None) -> Video:
     vid = str(info.get("id") or "")
+    extractor = info.get("extractor_key") or info.get("extractor")
+    is_youtube = str(extractor or "").lower().startswith("youtube")
     url = (
-        info.get("webpage_url") or info.get("original_url")
-        or (f"https://www.youtube.com/watch?v={vid}" if vid else "")
+        info.get("webpage_url") or info.get("original_url") or fallback_url
+        or (f"https://www.youtube.com/watch?v={vid}" if vid and is_youtube else "")
     )
     thumb = info.get("thumbnail")
     if not thumb:
@@ -44,18 +68,42 @@ def video_from_info(info: dict[str, Any]) -> Video:
         id=vid,
         title=info.get("title") or "(sem título)",
         webpage_url=url,
-        channel=info.get("channel") or info.get("uploader"),
+        channel=info.get("channel") or info.get("uploader") or info.get("artist"),
         duration_seconds=int(duration) if isinstance(duration, (int, float)) else None,
         thumbnail_url=thumb,
         availability=info.get("availability"),
+        extractor=extractor,
     )
+
+
+def ensure_single_media(info: dict[str, Any]) -> dict[str, Any]:
+    """Recusa playlists/coleções e lives; devolve a entrada única quando houver só uma."""
+    if info.get("_type") in ("playlist", "multi_video") or info.get("entries") is not None:
+        entries = [e for e in info.get("entries") or [] if e]
+        if len(entries) != 1:
+            raise InvalidInputError(MULTIPLE_ITEMS_MESSAGE)
+        info = entries[0]
+    if info.get("is_live") or info.get("live_status") == "is_live":
+        raise InvalidInputError(LIVE_MESSAGE)
+    return info
 
 
 def translate_error(exc: Exception) -> AppError:
     detail = redact(str(exc))
     msg = detail.lower()
     if "unsupported url" in msg or "is not a valid url" in msg:
-        return InvalidInputError("URL não suportada.", detail)
+        return InvalidInputError(
+            "Nenhuma mídia compatível foi encontrada neste link (site não suportado pelo yt-dlp).",
+            detail,
+        )
+    if "drm" in msg:  # §5: sem bypass de DRM
+        return ContentUnavailableError("Conteúdo protegido por DRM não é suportado.", detail)
+    if "http error 404" in msg or "http error 410" in msg:
+        return ContentUnavailableError("Link não encontrado (erro 404). Confira o endereço.", detail)
+    if "http error 403" in msg:
+        return ContentUnavailableError("O site negou o acesso a este conteúdo (erro 403).", detail)
+    if "requested format is not available" in msg or "no video formats found" in msg:
+        return ContentUnavailableError("Nenhum formato de mídia disponível para este link.", detail)
     if "sign in" in msg or "cookies" in msg or "login required" in msg:
         return AuthenticationError(detail=detail)
     if any(k in msg for k in ("private video", "video unavailable", "has been removed",
@@ -78,11 +126,54 @@ def _expiry(url: str) -> datetime | None:
 
 
 class YtDlpGateway:
-    def __init__(self, js_runtime: str | None):
-        self._js_runtime = js_runtime
+    def __init__(
+        self,
+        tools: ToolPaths,
+        media_status: Callable[[str, dict[str, str]], int | None] | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        ready_timeout: float = PREVIEW_READY_TIMEOUT,
+    ):
+        self._tools = tools
+        self._media_status = media_status or self._http_status
+        self._sleep = sleep
+        self._ready_timeout = ready_timeout
+
+    def _http_status(self, url: str, headers: dict[str, str]) -> int | None:
+        """Pede só 2 bytes pela pilha de rede do yt-dlp. Nunca registra a URL."""
+        try:
+            with yt_dlp.YoutubeDL(base_options(self._tools)) as ydl:
+                response = ydl.urlopen(Request(url, headers={**headers, "Range": "bytes=0-1"}))
+                status = response.status
+                response.close()
+                return status
+        except HTTPError as exc:
+            return exc.status
+        except RequestError:
+            return None
+
+    def _wait_until_playable(self, url: str, headers: dict[str, str]) -> None:
+        if not url.lower().startswith(("http://", "https://")):
+            return  # protocolos não-HTTP: deixa o player decidir
+        start = time.monotonic()
+        attempts = 0
+        while True:
+            attempts += 1
+            status = self._media_status(url, headers)
+            if status is not None and 200 <= status < 300:
+                if attempts > 1:
+                    log.info("mídia do preview liberada após %.1fs (%d tentativas)",
+                             time.monotonic() - start, attempts)
+                return
+            if status not in _RETRYABLE_STATUS:
+                raise PreviewError(f"O site recusou a mídia do preview (HTTP {status}).")
+            if time.monotonic() - start >= self._ready_timeout:
+                log.warning("mídia do preview não liberada em %.0fs (último status %s)",
+                            self._ready_timeout, status)
+                raise PreviewError(PREVIEW_NOT_READY_MESSAGE)
+            self._sleep(PREVIEW_READY_INTERVAL)
 
     def _extract(self, url: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
-        opts = base_options(self._js_runtime)
+        opts = base_options(self._tools)
         opts.update(extra or {})
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
@@ -96,17 +187,22 @@ class YtDlpGateway:
         return ydl.sanitize_info(info)
 
     def get_video(self, url: str) -> Video:
-        return video_from_info(self._extract(url))
+        info = ensure_single_media(self._extract(url))
+        if info.get("_type") in ("url", "url_transparent"):  # entrada "flat" de coleção
+            info = ensure_single_media(self._extract(info.get("url") or info.get("webpage_url") or url))
+        return video_from_info(info, fallback_url=url)
 
     def get_preview_source(self, url: str) -> PreviewSource:
-        info = self._extract(url, {"format": PREVIEW_FORMAT})
+        info = ensure_single_media(self._extract(url, {"format": PREVIEW_FORMAT}))
         media_url = info.get("url")
         if not media_url:
             raise PreviewError("Nenhum formato reproduzível encontrado para o preview.")
+        headers = {k: str(v) for k, v in (info.get("http_headers") or {}).items()}
+        self._wait_until_playable(media_url, headers)
         return PreviewSource(
             video_id=str(info.get("id") or ""),
             selected_format=str(info.get("format_id") or ""),
             media_url=media_url,
-            headers={k: str(v) for k, v in (info.get("http_headers") or {}).items()},
+            headers=headers,
             expires_at=_expiry(media_url),
         )

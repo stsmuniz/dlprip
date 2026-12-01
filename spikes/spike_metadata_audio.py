@@ -15,7 +15,7 @@ from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagno
 from youtube_audio_downloader.infrastructure.ffprobe import probe_audio
 from youtube_audio_downloader.infrastructure.logging_setup import configure_logging, redact
 from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway
-from youtube_audio_downloader.infrastructure.ytdlp.options import download_options
+from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths, download_options
 
 
 class CommandCapture:
@@ -50,7 +50,7 @@ def main() -> int:
 
     print("\n== Metadados ==")
     t0 = time.perf_counter()
-    video = YtDlpGateway(report.js_runtime).get_video(url)
+    video = YtDlpGateway(ToolPaths.from_report(report)).get_video(url)
     print(f"  id:       {video.id}\n  título:   {video.title}\n  canal:    {video.channel}")
     print(f"  duração:  {video.duration_seconds}s\n  thumb:    {redact(video.thumbnail_url or '-')}")
     print(f"  ({time.perf_counter() - t0:.1f}s)")
@@ -70,7 +70,7 @@ def main() -> int:
             elif d["status"] == "finished":
                 print("  transferência concluída; convertendo...")
 
-        opts = download_options(report.js_runtime, profile, str(target))
+        opts = download_options(ToolPaths.from_report(report), profile, str(target))
         opts.update({"logger": capture, "verbose": True, "progress_hooks": [hook]})
         t0 = time.perf_counter()
         with yt_dlp.YoutubeDL(opts) as ydl:

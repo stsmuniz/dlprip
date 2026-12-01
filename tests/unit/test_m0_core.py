@@ -18,7 +18,7 @@ from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagno
 from youtube_audio_downloader.infrastructure.ffprobe import parse_probe
 from youtube_audio_downloader.infrastructure.logging_setup import redact
 from youtube_audio_downloader.infrastructure.ytdlp.gateway import translate_error, video_from_info
-from youtube_audio_downloader.infrastructure.ytdlp.options import audio_postprocessors, download_options
+from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths, audio_postprocessors, download_options
 
 
 # --- perfis → pós-processador -------------------------------------------------
@@ -40,11 +40,12 @@ def test_invalid_vbr_quality_rejected():
 
 
 def test_download_options_do_not_overwrite_and_use_bestaudio(tmp_path):
-    opts = download_options("node", MP3_320, str(tmp_path))
+    opts = download_options(ToolPaths(js_runtime="node", ffmpeg="/opt/ff/bin/ffmpeg"), MP3_320, str(tmp_path))
     assert opts["format"] == "bestaudio/best"
     assert opts["overwrites"] is False
     assert opts["js_runtimes"] == {"node": {}}
     assert opts["outtmpl"]["default"] == "%(title)s [%(id)s].%(ext)s"
+    assert opts["ffmpeg_location"].endswith("bin")
 
 
 # --- normalização de metadados ------------------------------------------------
@@ -59,7 +60,7 @@ def test_video_from_info_full():
 
 
 def test_video_from_info_missing_fields_fallbacks():
-    v = video_from_info({"id": "abc", "uploader": "U",
+    v = video_from_info({"id": "abc", "uploader": "U", "extractor_key": "Youtube",
                          "thumbnails": [{"url": "a"}, {"id": "no-url"}, {"url": "b"}]})
     assert v.title == "(sem título)"
     assert v.channel == "U"
@@ -169,3 +170,49 @@ def test_which_falls_back_to_registry_path(monkeypatch):
     monkeypatch.setattr(diagnostics.shutil, "which", fake_which)
     assert diagnostics.which_with_fresh_path("ffmpeg") == "ffmpeg.exe"
     assert calls[0] is None and calls[1]  # 2ª busca usa o PATH lido do registro
+
+
+# --- multi-site ------------------------------------------------------------------------
+
+def test_video_from_info_other_site_uses_fallback_url_and_extractor():
+    v = video_from_info({"id": "123", "title": "T", "extractor_key": "Vimeo", "uploader": "U"},
+                        fallback_url="https://vimeo.com/123")
+    assert v.webpage_url == "https://vimeo.com/123" and v.extractor == "Vimeo"
+    assert v.key == "vimeo:123"
+
+
+def test_video_from_info_does_not_invent_youtube_url_for_other_sites():
+    v = video_from_info({"id": "abc", "extractor_key": "Soundcloud"})
+    assert v.webpage_url == ""
+
+
+def test_same_id_on_different_sites_has_different_keys():
+    a = video_from_info({"id": "1", "extractor_key": "Vimeo"})
+    b = video_from_info({"id": "1", "extractor_key": "Dailymotion"})
+    assert a.key != b.key
+
+
+def test_ensure_single_media_rules():
+    from youtube_audio_downloader.infrastructure.ytdlp.gateway import ensure_single_media
+
+    single = {"id": "x", "title": "t"}
+    assert ensure_single_media(single) is single
+    assert ensure_single_media({"_type": "playlist", "entries": [single]}) is single
+    with pytest.raises(InvalidInputError, match="vários itens"):
+        ensure_single_media({"_type": "playlist", "entries": [single, {"id": "y"}]})
+    with pytest.raises(InvalidInputError, match="vários itens"):
+        ensure_single_media({"_type": "playlist", "entries": []})
+    with pytest.raises(InvalidInputError, match="ao vivo"):
+        ensure_single_media({"id": "x", "is_live": True})
+
+
+@pytest.mark.parametrize(("message", "expected", "fragment"), [
+    ("ERROR: [generic] Unsupported URL: https://example.com", InvalidInputError, "Nenhuma mídia"),
+    ("ERROR: [x] This video is DRM protected", ContentUnavailableError, "DRM"),
+    ("ERROR: Requested format is not available", ContentUnavailableError, "formato"),
+    ("ERROR: [generic] x: Unable to download webpage: HTTP Error 404: Not Found", ContentUnavailableError, "404"),
+    ("ERROR: Unable to download webpage: HTTP Error 403: Forbidden", ContentUnavailableError, "403"),
+])
+def test_translate_multi_site_errors(message, expected, fragment):
+    err = translate_error(Exception(message))
+    assert isinstance(err, expected) and fragment in err.user_message

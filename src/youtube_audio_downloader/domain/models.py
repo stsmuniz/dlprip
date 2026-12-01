@@ -49,7 +49,7 @@ PROFILES: dict[str, AudioProfile] = {p.id: p for p in (MP3_320, MP3_VBR_HIGH)}
 DEFAULT_PROFILE_ID = MP3_320.id
 
 
-THEMES = ("dark", "light")
+THEMES = ("dark", "light", "system")
 SEARCH_LIMIT_OPTIONS = (6, 12, 24, 48)
 MAX_CONCURRENCY = 1  # §12.2: concorrência inicial 1
 
@@ -106,6 +106,12 @@ class Video:
     duration_seconds: int | None = None
     thumbnail_url: str | None = None
     availability: str | None = None
+    extractor: str | None = None  # ex.: "Youtube", "Vimeo", "Soundcloud", "Generic"
+
+    @property
+    def key(self) -> str:
+        """Identidade única entre sites (IDs podem colidir entre extratores)."""
+        return f"{(self.extractor or '').lower()}:{self.id}"
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,7 +7,7 @@ import flet as ft
 from youtube_audio_downloader.config.defaults import APP_NAME
 from youtube_audio_downloader.ui.context import UiContext
 
-INPUT_HINT = "Cole a URL de um vídeo ou playlist, ou digite termos de pesquisa"
+INPUT_HINT = "Cole um link ou digite termos de pesquisa"
 EMPTY_INPUT_ERROR = "Digite uma URL ou termos de pesquisa."
 RESPONSIBILITY_NOTICE = (
     "Use apenas com conteúdos que você tem direito de baixar ou cuja transferência "
@@ -15,15 +15,43 @@ RESPONSIBILITY_NOTICE = (
 )
 
 
-def build_input(ctx: UiContext, on_submit: Callable[[str], Awaitable[None]], *, large: bool) -> ft.TextField:
+class SearchField(ft.TextField):
+    """Campo de entrada com botão "x" que aparece só quando há texto."""
+
+    def before_update(self):
+        super().before_update()
+        # cobre também valores definidos por código (ex.: consulta copiada para o topo)
+        if isinstance(self.suffix_icon, ft.IconButton):
+            self.suffix_icon.visible = bool(self.value)
+
+
+def build_input(ctx: UiContext, on_submit: Callable[[str], Awaitable[None]], *, large: bool,
+                show_prefix: bool = True) -> ft.TextField:
     p = ctx.palette
 
     async def submit(e):
         await on_submit(e.control.value or "")
 
-    return ft.TextField(
+    async def clear(_e):
+        field.value = ""
+        field.error = None
+        field.update()
+        await field.focus()
+
+    def changed(_e):
+        visible = bool(field.value)
+        if clear_btn.visible != visible:
+            clear_btn.visible = visible
+            field.update()
+
+    clear_btn = ft.IconButton(
+        ft.Icons.CLOSE_ROUNDED, icon_color=p.muted, icon_size=20 if large else 18,
+        tooltip="Limpar", on_click=clear, visible=False,
+    )
+    field = SearchField(
         hint_text=INPUT_HINT,
-        prefix_icon=ft.Icons.SEARCH,
+        prefix_icon=ft.Icons.SEARCH if show_prefix else None,
+        suffix_icon=clear_btn,
         autofocus=large,
         filled=True,
         fill_color=p.surface,
@@ -34,7 +62,9 @@ def build_input(ctx: UiContext, on_submit: Callable[[str], Awaitable[None]], *, 
         content_padding=ft.Padding.symmetric(horizontal=20, vertical=18 if large else 10),
         expand=True,
         on_submit=submit,
+        on_change=changed,
     )
+    return field
 
 
 class HomeView:
@@ -71,7 +101,7 @@ class HomeView:
                     ft.Icon(ft.Icons.MUSIC_NOTE_ROUNDED, size=56, color=p.accent),
                     ft.Text(APP_NAME, size=30, weight=ft.FontWeight.BOLD, color=p.text),
                     ft.Text(
-                        "Encontre um vídeo ou playlist, confira as informações e salve o áudio.",
+                        "Cole um link do YouTube ou de outro site suportado pelo yt-dlp, confira as informações e salve o áudio.",
                         size=15, color=p.muted, text_align=ft.TextAlign.CENTER,
                     ),
                     ft.Container(height=12),

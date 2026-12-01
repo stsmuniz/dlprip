@@ -1,7 +1,9 @@
 # YouTube Audio Downloader
 
 Aplicativo desktop (Python + Flet + yt-dlp + FFmpeg) para consultar, pré-visualizar e obter
-o áudio de conteúdos **que você tem autorização para baixar**. Especificação completa em
+o áudio de conteúdos **que você tem autorização para baixar**. Aceita links do YouTube e de
+qualquer outro site suportado pelo yt-dlp (extratores dedicados ou extrator genérico para
+páginas e links diretos de mídia). Conteúdo com DRM e transmissões ao vivo não são suportados. Especificação completa em
 `especificacao_youtube_audio_downloader.docx`.
 
 ## Requisitos
@@ -55,12 +57,13 @@ Preferências ficam em `settings.json` no diretório de configuração do usuár
 ## Ferramentas de desenvolvimento (`spikes/`)
 - `spike_metadata_audio.py <URL> <pasta>` — metadados + conversão MP3 validada com ffprobe
 - `spike_preview.py [URL]` — preview com flet-video
-- `ui_smoke.py <pasta>` — percorre as telas e salva screenshots
+- `integration_download.py <URL> <pasta>` — fila + downloader real: concluir, cancelar, não sobrescrever
+- `ui_smoke.py <pasta> [URL] [pasta_download]` — percorre as telas (e o fluxo de download) salvando screenshots
 
 ## Status
 - [x] M0 — validação técnica
 - [x] M1 — esqueleto do app (tema, navegação, configurações, seletor de pasta, diagnóstico)
-- [ ] M2 — download individual
+- [x] M2 — download individual (detalhe, preview, confirmação, fila, progresso, cancelamento)
 - [ ] M3 — pesquisa e resultados
 - [ ] M4 — playlists e fila
 - [ ] M5 — cookies opcionais

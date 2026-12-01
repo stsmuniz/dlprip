@@ -106,3 +106,23 @@ def test_write_probe_leaves_no_files(tmp_path):
     validate_output_dir(tmp_path)
     assert list(tmp_path.iterdir()) == []
 
+
+
+# --- tema ------------------------------------------------------------------------------
+
+def test_system_theme_is_persisted(tmp_path):
+    repo = JsonSettingsRepository(tmp_path)
+    repo.save(AppSettings(theme="system"))
+    assert repo.load().theme == "system"
+
+
+def test_palette_resolution():
+    import flet as ft
+
+    from youtube_audio_downloader.ui.theme import DARK, LIGHT, palette_for
+
+    assert palette_for("dark", ft.Brightness.LIGHT) is DARK
+    assert palette_for("light", ft.Brightness.DARK) is LIGHT
+    assert palette_for("system", ft.Brightness.LIGHT) is LIGHT
+    assert palette_for("system", ft.Brightness.DARK) is DARK
+    assert palette_for("system", None) is DARK  # brilho desconhecido → padrão escuro (§8.1)

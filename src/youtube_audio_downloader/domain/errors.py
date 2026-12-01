@@ -43,3 +43,7 @@ class FileSystemError(AppError):
 
 class PreviewError(AppError):
     default_message = "Não foi possível reproduzir o preview."
+
+
+class JobCancelledError(AppError):
+    default_message = "Download cancelado."

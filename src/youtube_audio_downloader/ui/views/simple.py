@@ -1,7 +1,8 @@
-"""Views simples: fila (vazia no M1) e área de trabalho pós-consulta."""
+"""Estados vazios e placeholders."""
 
 import flet as ft
 
+from youtube_audio_downloader.domain.input import ClassifiedInput, InputKind
 from youtube_audio_downloader.ui.context import UiContext
 
 
@@ -24,17 +25,16 @@ def empty_state(ctx: UiContext, icon: ft.IconData, title: str, message: str) -> 
     )
 
 
-def queue_view(ctx: UiContext) -> ft.Control:
+def not_yet_available(ctx: UiContext, target: ClassifiedInput) -> ft.Control:
+    """Placeholder para pesquisa (M3) e playlist (M4)."""
+    if target.kind == InputKind.PLAYLIST:
+        return empty_state(
+            ctx, ft.Icons.PLAYLIST_PLAY, "Link de playlist reconhecido",
+            "A listagem e o download de playlists serão implementados no milestone M4. "
+            "Por enquanto, cole o link de um vídeo individual.",
+        )
     return empty_state(
-        ctx, ft.Icons.QUEUE_MUSIC, "Nenhum download na fila",
-        "Os downloads iniciados aparecerão aqui com estado e progresso.",
-    )
-
-
-def workspace_view(ctx: UiContext, query: str) -> ft.Control:
-    """Placeholder do M1: o processamento da entrada chega no M2 (vídeo) e M3 (pesquisa)."""
-    return empty_state(
-        ctx, ft.Icons.CONSTRUCTION_ROUNDED, "Entrada recebida",
-        f"“{query}”\n\nA consulta de vídeos, playlists e pesquisa será implementada nos "
-        "próximos milestones. O campo permanece no topo para uma nova consulta.",
+        ctx, ft.Icons.SEARCH, f"Pesquisa por “{target.value}”",
+        "A pesquisa por termos será implementada no milestone M3. "
+        "Por enquanto, cole o link de um vídeo ou áudio.",
     )

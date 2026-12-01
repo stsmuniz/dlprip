@@ -34,7 +34,10 @@ LIGHT = Palette(
 )
 
 
-def palette_for(theme: str) -> Palette:
+def palette_for(theme: str, platform_brightness: ft.Brightness | None = None) -> Palette:
+    """Resolve a paleta efetiva. "system" segue o brilho do SO (escuro se desconhecido)."""
+    if theme == "system":
+        return LIGHT if platform_brightness == ft.Brightness.LIGHT else DARK
     return LIGHT if theme == "light" else DARK
 
 
@@ -61,8 +64,9 @@ def build_theme(p: Palette) -> ft.Theme:
 
 
 def apply_theme(page: ft.Page, p: Palette) -> None:
-    theme = build_theme(p)
-    page.theme = theme
-    page.dark_theme = theme
+    """Aplica a paleta já resolvida. O modo é fixado nela porque os componentes usam
+    cores explícitas da Palette; o modo "system" é tratado recalculando a paleta."""
+    page.theme = build_theme(LIGHT)
+    page.dark_theme = build_theme(DARK)
     page.theme_mode = ft.ThemeMode.LIGHT if p.name == "light" else ft.ThemeMode.DARK
     page.bgcolor = p.background

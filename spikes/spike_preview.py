@@ -16,6 +16,7 @@ from youtube_audio_downloader.domain.errors import AppError
 from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics
 from youtube_audio_downloader.infrastructure.logging_setup import configure_logging
 from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway
+from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
 
 log = logging.getLogger("yad.spike.preview")
 
@@ -28,7 +29,7 @@ async def main(page: ft.Page):
     page.padding = 20
 
     report = await asyncio.to_thread(DependencyDiagnostics().inspect)
-    gateway = YtDlpGateway(report.js_runtime)
+    gateway = YtDlpGateway(ToolPaths.from_report(report))
 
     url_field = ft.TextField(label="URL do vídeo (conteúdo autorizado)", expand=True, autofocus=True)
     status = ft.Text("Cole uma URL e clique em Carregar preview.", color="#9AA7B8", selectable=True)

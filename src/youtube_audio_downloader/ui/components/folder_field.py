@@ -52,6 +52,9 @@ class FolderField:
         self._text.value = value or ""
         self._text.error = None
 
+    def show_error(self, message: str | None) -> None:
+        self._text.error = message
+
     async def _pick(self, _e) -> None:
         path = await self._ctx.file_picker.get_directory_path(
             dialog_title="Escolher pasta de destino",
