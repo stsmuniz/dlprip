@@ -2,12 +2,12 @@ import asyncio
 
 import pytest
 
-from youtube_audio_downloader.application.search import MAX_SEARCH_RESULTS, SearchSession
-from youtube_audio_downloader.domain.errors import InvalidInputError
-from youtube_audio_downloader.domain.models import Video
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway, pick_thumbnail, video_from_info
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
-from youtube_audio_downloader.ui import format as fmt
+from dlprip.application.search import MAX_SEARCH_RESULTS, SearchSession
+from dlprip.domain.errors import InvalidInputError
+from dlprip.domain.models import Video
+from dlprip.infrastructure.ytdlp.gateway import YtDlpGateway, pick_thumbnail, video_from_info
+from dlprip.infrastructure.ytdlp.options import ToolPaths
+from dlprip.ui import format as fmt
 
 
 def vids(n, start=0):

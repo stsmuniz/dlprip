@@ -1,24 +1,24 @@
 import pytest
 
-from youtube_audio_downloader.domain.errors import (
+from dlprip.domain.errors import (
     AuthenticationError,
     ContentUnavailableError,
     ConversionError,
     InvalidInputError,
     NetworkError,
 )
-from youtube_audio_downloader.domain.models import (
+from dlprip.domain.models import (
     MP3_320,
     MP3_VBR_HIGH,
     AudioProfile,
     BitrateMode,
     PreviewSource,
 )
-from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics
-from youtube_audio_downloader.infrastructure.ffprobe import parse_probe
-from youtube_audio_downloader.infrastructure.logging_setup import redact
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import translate_error, video_from_info
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths, audio_postprocessors, download_options
+from dlprip.infrastructure.diagnostics import DependencyDiagnostics
+from dlprip.infrastructure.ffprobe import parse_probe
+from dlprip.infrastructure.logging_setup import redact
+from dlprip.infrastructure.ytdlp.gateway import translate_error, video_from_info
+from dlprip.infrastructure.ytdlp.options import ToolPaths, audio_postprocessors, download_options
 
 
 # --- perfis → pós-processador -------------------------------------------------
@@ -160,7 +160,7 @@ def test_diagnostics_flet_video_is_optional():
 
 @pytest.mark.skipif(__import__("sys").platform != "win32", reason="registro do Windows")
 def test_which_falls_back_to_registry_path(monkeypatch):
-    from youtube_audio_downloader.infrastructure import diagnostics
+    from dlprip.infrastructure import diagnostics
 
     calls = []
 
@@ -194,7 +194,7 @@ def test_same_id_on_different_sites_has_different_keys():
 
 
 def test_ensure_single_media_rules():
-    from youtube_audio_downloader.infrastructure.ytdlp.gateway import ensure_single_media
+    from dlprip.infrastructure.ytdlp.gateway import ensure_single_media
 
     single = {"id": "x", "title": "t"}
     assert ensure_single_media(single) is single

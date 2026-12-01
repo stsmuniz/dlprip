@@ -42,13 +42,13 @@ def run(name: str, cmd: list[str], env: dict, timeout: int, smoke_log: Path | No
 
 def main() -> int:
     quick = "--rapido" in sys.argv
-    work = Path(tempfile.mkdtemp(prefix="yad-regressao-"))
-    env = {**os.environ, "YAD_CONFIG_DIR": str(work / "config"), "PYTHONIOENCODING": "utf-8"}
+    work = Path(tempfile.mkdtemp(prefix="dlprip-regressao-"))
+    env = {**os.environ, "DLPRIP_CONFIG_DIR": str(work / "config"), "PYTHONIOENCODING": "utf-8"}
     py = [sys.executable]
     steps = [("unitários", py + ["-m", "pytest", "-q"], 300, None)]
     if not quick:
         steps.append(("integração (rede)", py + ["-m", "pytest", "-q", "-m", "integration"], 900, None))
-    steps.append(("autoteste online", py + ["-m", "youtube_audio_downloader", "--self-test", "--online"],
+    steps.append(("autoteste online", py + ["-m", "dlprip", "--self-test", "--online"],
                   300, None))
     if not quick:
         shots = work / "screenshots"

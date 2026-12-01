@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import flet as ft
 
-from youtube_audio_downloader.ui.theme import DARK
-from youtube_audio_downloader.ui.views.home import build_input
+from dlprip.ui.theme import DARK
+from dlprip.ui.views.home import build_input
 
 
 async def _noop(_text):
@@ -27,7 +27,7 @@ def test_clear_button_hidden_when_empty_and_shown_with_text():
 
 def test_clear_button_empties_value_and_error(monkeypatch):
     field = _field()
-    field.value, field.error = "https://vimeo.com/1", "Apenas links do YouTube são suportados."
+    field.value, field.error = "https://vimeo.com/1", "Use um link que comece com http:// ou https://."
     monkeypatch.setattr(type(field), "update", lambda self: None)
 
     async def fake_focus(self):

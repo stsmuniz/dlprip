@@ -5,17 +5,17 @@ from pathlib import Path
 import pytest
 from yt_dlp.utils import DownloadError, PostProcessingError
 
-from youtube_audio_downloader.application.download_queue import DownloadQueue
-from youtube_audio_downloader.domain.errors import (
+from dlprip.application.download_queue import DownloadQueue
+from dlprip.domain.errors import (
     ContentUnavailableError,
     ConversionError,
     JobCancelledError,
 )
-from youtube_audio_downloader.domain.jobs import CancelToken, JobStatus, ProgressEvent
-from youtube_audio_downloader.domain.models import MP3_320, Video
-from youtube_audio_downloader.infrastructure.ffprobe import AudioProbe
-from youtube_audio_downloader.infrastructure.ytdlp.downloader import YtDlpAudioDownloader, unique_stem
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
+from dlprip.domain.jobs import CancelToken, JobStatus, ProgressEvent
+from dlprip.domain.models import MP3_320, Video
+from dlprip.infrastructure.ffprobe import AudioProbe
+from dlprip.infrastructure.ytdlp.downloader import YtDlpAudioDownloader, unique_stem
+from dlprip.infrastructure.ytdlp.options import ToolPaths
 
 VID = "aqz-KE-bpKQ"
 

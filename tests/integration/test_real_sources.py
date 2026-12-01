@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from youtube_audio_downloader.domain.errors import ContentUnavailableError
-from youtube_audio_downloader.domain.jobs import CancelToken, JobStatus
-from youtube_audio_downloader.domain.models import MP3_320, MP3_VBR_HIGH
-from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics
-from youtube_audio_downloader.infrastructure.ytdlp.downloader import YtDlpAudioDownloader
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
+from dlprip.domain.errors import ContentUnavailableError
+from dlprip.domain.jobs import CancelToken, JobStatus
+from dlprip.domain.models import MP3_320, MP3_VBR_HIGH
+from dlprip.infrastructure.diagnostics import DependencyDiagnostics
+from dlprip.infrastructure.ytdlp.downloader import YtDlpAudioDownloader
+from dlprip.infrastructure.ytdlp.gateway import YtDlpGateway
+from dlprip.infrastructure.ytdlp.options import ToolPaths
 
 pytestmark = pytest.mark.integration
 
@@ -26,7 +26,7 @@ OPEN_MOVIES = "https://www.youtube.com/playlist?list=PLav47HAVZMjnTFVZL-aImCQIC0
 def tools():
     report = DependencyDiagnostics().inspect()
     if not report.ok:
-        pytest.skip("dependências ausentes: execute yad-diagnostics")
+        pytest.skip("dependências ausentes: execute dlprip-diagnostics")
     return ToolPaths.from_report(report)
 
 

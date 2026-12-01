@@ -11,13 +11,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "LICENCAS_TERCEIROS.md"
-SELF = "youtube-audio-downloader"
+SELF = "dlprip"
 
-# Binários externos que o app usa, mas não empacota (o usuário instala).
+# Binários de terceiros fora do Python (scripts/baixar_ferramentas.py prepara os incluídos).
 EXTERNAL = [
-    ("FFmpeg / ffprobe", "LGPL-2.1+ ou GPL-2.0+/GPL-3.0 conforme o build (builds “full” costumam ser GPL)",
-     "Executado como processo externo; não é distribuído com o app."),
-    ("Node.js / Deno / Bun (runtime JS)", "MIT", "Executado como processo externo; não é distribuído."),
+    ("FFmpeg / ffprobe 9.1 (build win64-lgpl-shared do FFmpeg-Builds)", "LGPL-3.0",
+     "Distribuído em `tools/` e executado como processo separado. Licença, versão e link do "
+     "código-fonte em `tools/VERSOES.txt` e `tools/licencas/`."),
+    ("Deno (runtime JS)", "MIT",
+     "Distribuído em `tools/` e executado como processo separado pelo yt-dlp; licença em "
+     "`tools/licencas/`."),
     ("libmpv / media_kit (player do flet-video)", "LGPL/GPL conforme o build incluído no cliente Flet",
      "Distribuído dentro do cliente desktop do Flet — conferir o build exato antes de publicar."),
 ]
@@ -85,6 +88,8 @@ def main() -> None:
         f"Gerado por `scripts/licencas.py` em {date.today():%d/%m/%Y} a partir do ambiente instalado.",
         "Ponto de partida para a revisão legal (§24) — **não é parecer jurídico**. Itens marcados com",
         "⚠️ têm licença com obrigações adicionais (copyleft) ou precisam de verificação manual.",
+        "",
+        "O próprio DLPRIP é distribuído sob a licença MIT (arquivo `LICENSE`).",
         "",
         "## Pacotes Python distribuídos com o app",
         "",

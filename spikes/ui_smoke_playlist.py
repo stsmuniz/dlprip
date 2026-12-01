@@ -1,7 +1,7 @@
 """Smoke visual do M4 (playlists e lotes).
 
 Uso:
-    set YAD_CONFIG_DIR=<pasta temporária>
+    set DLPRIP_CONFIG_DIR=<pasta temporária>
     uv run python spikes/ui_smoke_playlist.py <pasta_screenshots> <URL_playlist> <pasta_download> [URL_video_com_list]
 Use apenas playlists com conteúdo autorizado/licença livre.
 """
@@ -13,9 +13,9 @@ from pathlib import Path
 
 import flet as ft
 
-from youtube_audio_downloader import app as app_module
-from youtube_audio_downloader.domain.models import PROFILES
-from youtube_audio_downloader.ui import shell as shell_module
+from dlprip import app as app_module
+from dlprip.domain.models import PROFILES
+from dlprip.ui import shell as shell_module
 
 OUT = Path(sys.argv[1])
 PLAYLIST_URL = sys.argv[2]
@@ -137,4 +137,4 @@ async def main(page: ft.Page):
 
 
 if __name__ == "__main__":
-    ft.run(main)
+    ft.run(main, assets_dir=str(app_module.ASSETS_DIR))

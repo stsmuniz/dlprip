@@ -17,3 +17,6 @@ spikes/logs/
 dist/
 build/
 *.spec
+
+# Ferramentas de terceiros baixadas por scripts/baixar_ferramentas.py
+vendor/

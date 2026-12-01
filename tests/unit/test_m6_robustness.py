@@ -9,14 +9,14 @@ import tomllib
 from datetime import date
 from pathlib import Path
 
-from youtube_audio_downloader.application.download_queue import DownloadQueue
-from youtube_audio_downloader.config.defaults import APP_VERSION
-from youtube_audio_downloader.domain.jobs import JobStatus
-from youtube_audio_downloader.domain.models import MP3_320
-from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics, ytdlp_age_days
-from youtube_audio_downloader.infrastructure.filesystem import cleanup_stale_temp
-from youtube_audio_downloader.infrastructure.logging_setup import RedactingFilter
-from youtube_audio_downloader.selftest import Report, _check_ffmpeg
+from dlprip.application.download_queue import DownloadQueue
+from dlprip.config.defaults import APP_VERSION
+from dlprip.domain.jobs import JobStatus
+from dlprip.domain.models import MP3_320
+from dlprip.infrastructure.diagnostics import DependencyDiagnostics, ytdlp_age_days
+from dlprip.infrastructure.filesystem import cleanup_stale_temp
+from dlprip.infrastructure.logging_setup import RedactingFilter
+from dlprip.selftest import Report, _check_ffmpeg
 
 from .test_m2_downloader_queue import ScriptedDownloader, video
 from .test_m0_core import _diag, ALL_PKGS
@@ -74,7 +74,7 @@ def test_tracebacks_are_redacted():
     try:
         raise RuntimeError("falhou em https://rr1.googlevideo.com/videoplayback?sig=SEGREDO")
     except RuntimeError:
-        record = logging.LogRecord("yad", logging.ERROR, __file__, 1, "erro não tratado", None,
+        record = logging.LogRecord("dlprip", logging.ERROR, __file__, 1, "erro não tratado", None,
                                    exc_info=__import__("sys").exc_info())
     RedactingFilter().filter(record)
     assert "SEGREDO" not in record.msg and "Traceback" in record.msg

@@ -1,3 +1,5 @@
+<img src="img/logo_light.png" alt="DLPRIP" width="48" height="48" align="right">
+
 # Solução de problemas
 
 Comece sempre por **Configurações → Diagnóstico → Testar dependências**. Ele mostra o que está
@@ -5,9 +7,9 @@ faltando e o que precisa de atenção. Para um relatório completo, sem abrir a 
 
 ```powershell
 # versão empacotada
-& "C:\caminho\YouTube Audio Downloader\YouTube Audio Downloader.exe" --self-test --online --report "$env:USERPROFILE\Desktop\autoteste.txt"
+& "C:\caminho\DLPRIP\DLPRIP.exe" --self-test --online --report "$env:USERPROFILE\Desktop\autoteste.txt"
 # a partir do código-fonte
-uv run youtube-audio-downloader --self-test --online
+uv run dlprip --self-test --online
 ```
 
 O relatório não contém cookies, senhas nem URLs assinadas e pode ser enviado para suporte.
@@ -16,9 +18,9 @@ O relatório não contém cookies, senhas nem URLs assinadas e pode ser enviado 
 
 | O quê | Onde (Windows) |
 |---|---|
-| Configurações (`settings.json`) | `%LOCALAPPDATA%\YouTubeAudioDownloader` |
-| Logs (`app.log`, com rotação: até 4 × 1 MB) | `%LOCALAPPDATA%\YouTubeAudioDownloader\Logs` — botão **Abrir pasta de logs** no Diagnóstico |
-| Temporários de download | `%LOCALAPPDATA%\YouTubeAudioDownloader\Cache\jobs` (limpos ao final de cada download; sobras com mais de 12 h são removidas ao abrir o app) |
+| Configurações (`settings.json`) | `%LOCALAPPDATA%\DLPRIP` |
+| Logs (`app.log`, com rotação: até 4 × 1 MB) | `%LOCALAPPDATA%\DLPRIP\Logs` — botão **Abrir pasta de logs** no Diagnóstico |
+| Temporários de download | `%LOCALAPPDATA%\DLPRIP\Cache\jobs` (limpos ao final de cada download; sobras com mais de 12 h são removidas ao abrir o app) |
 
 Os logs são sanitizados: URLs perdem a query string (assinaturas/tokens), cabeçalhos sensíveis são
 mascarados e, em operações com cookies, o texto das mensagens do yt-dlp é omitido.
@@ -27,9 +29,9 @@ mascarados e, em operações com cookies, o texto das mensagens do yt-dlp é omi
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
-| “Dependências ausentes: ffmpeg, ffprobe” | FFmpeg não instalado, ou o app foi aberto antes de o PATH ser atualizado | `winget install Gyan.FFmpeg` e **abra o app de novo**. O diagnóstico também relê o PATH do registro do Windows. |
-| “runtime JS” ausente ou versão não suportada | O YouTube exige um runtime JavaScript para extração | Instale **Deno** (`winget install DenoLand.Deno`) ou **Node.js 22+** (`winget install OpenJS.NodeJS.LTS`). |
-| Diagnóstico avisa “yt-dlp com N dias” / consultas do YouTube passam a falhar | O YouTube mudou e o yt-dlp precisa ser atualizado | Código-fonte: `uv lock --upgrade-package yt-dlp --upgrade-package yt-dlp-ejs && uv sync`. Versão empacotada: instale a versão mais recente do app. |
+| “Dependências ausentes: ffmpeg, ffprobe” | A pasta `tools` ao lado do `DLPRIP.exe` foi removida ou movida (às vezes por um antivírus) | Extraia o zip de novo, mantendo a pasta `tools`. Em último caso, `winget install Gyan.FFmpeg` e **abra o app de novo** (o app usa o FFmpeg do PATH quando não acha o incluído). |
+| “runtime JS” ausente ou versão não suportada | O Deno incluído em `tools` não foi encontrado (o YouTube exige um runtime JavaScript) | Extraia o zip de novo, mantendo a pasta `tools`. Em último caso, instale **Deno** (`winget install DenoLand.Deno`) ou **Node.js 22+**. |
+| Diagnóstico avisa “yt-dlp com N dias” / consultas passam a falhar (sobretudo no YouTube) | O site mudou e o yt-dlp precisa ser atualizado | Código-fonte: `uv lock --upgrade-package yt-dlp --upgrade-package yt-dlp-ejs && uv sync`. Versão empacotada: instale a versão mais recente do app. |
 | “Falha de rede…” / HTTP 429 | Sem internet, ou excesso de requisições à origem | Aguarde alguns minutos e use **Tentar novamente**. A fila baixa um item por vez para reduzir esse risco. |
 | “O conteúdo está indisponível (removido, privado ou bloqueado)” | Vídeo removido, privado, restrito por região ou inexistente | Confira o link no navegador. Itens assim aparecem sinalizados nas playlists e não são baixados. |
 | “Link não encontrado (erro 404)” / “negou o acesso (erro 403)” | Link quebrado ou bloqueado pelo site | Confira o endereço; em outros sites, alguns conteúdos não permitem download. |

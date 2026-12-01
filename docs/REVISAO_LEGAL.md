@@ -1,3 +1,5 @@
+<img src="img/logo_light.png" alt="DLPRIP" width="48" height="48" align="right">
+
 # Checklist para revisão legal antes da distribuição
 
 A especificação (§5, §24) exige revisão legal antes de publicar ou distribuir binários. Este
@@ -19,7 +21,9 @@ e não conclui sobre a legalidade do uso ou da distribuição.
   - diálogo de consentimento para cookies.
 - [ ] Avaliar a jurisdição de distribuição e a necessidade de termos de uso/licença do próprio
       app (EULA) e de política de privacidade.
-- [ ] Avaliar uso do nome e da marca “YouTube” no nome do produto (o app hoje aceita outros sites).
+- [x] O produto não usa mais a marca “YouTube” no nome (agora **DLPRIP**). Revisar as menções
+      restantes, que só descrevem funcionalidades (links, pesquisa e cookies do YouTube).
+- [ ] Verificar a disponibilidade do nome “DLPRIP” (marcas registradas, domínios, lojas).
 
 ## 2. O que o app faz e não faz (para a análise)
 
@@ -46,11 +50,25 @@ Inventário gerado automaticamente: [`LICENCAS_TERCEIROS.md`](LICENCAS_TERCEIROS
 - [ ] **Cliente desktop do Flet** (Flutter) e **flet-video** (media_kit/libmpv): o player nativo
       incluído no cliente pode conter componentes LGPL/GPL; verificar o build exato distribuído
       e as obrigações de aviso/relinking.
-- [ ] **FFmpeg** e **runtime JS** (Deno/Node): **não** são distribuídos; o usuário instala.
-      Se no futuro forem empacotados, revisar a licença do build (builds “full” costumam ser
-      GPL-3.0).
+- [ ] **FFmpeg/ffprobe 9.1** agora **são distribuídos** em `tools/` (build `win64-lgpl-shared`
+      do FFmpeg-Builds, **LGPL-3.0**; o build GPL foi evitado de propósito). Pontos a validar:
+  - texto da licença incluído (`tools/licencas/FFmpeg-LGPL-3.0.txt`) e versão/revisão exata com
+    link para o código-fonte correspondente (`tools/VERSOES.txt`); avaliar se basta o link ou
+    se é preciso hospedar uma cópia do código-fonte junto com cada release;
+  - executados como programas separados (processo), e o usuário pode substituí-los trocando
+    os arquivos em `tools/`;
+  - o build usa codificadores que são LGPL (ex.: libmp3lame); confirmar a lista de
+    bibliotecas do build distribuído e possíveis questões de patentes de codecs por país.
+- [ ] **Deno 2.9.8** (MIT) distribuído em `tools/` com a licença em `tools/licencas/Deno-MIT.md`.
+      O binário do Deno embute componentes de terceiros (V8 e crates Rust) com licenças
+      permissivas; confirmar se o aviso do próprio Deno é suficiente.
 - [ ] **yt-dlp / yt-dlp-ejs** (Unlicense; ejs também MIT/ISC): confirmar avisos.
-- [ ] Incluir um arquivo de avisos de terceiros (NOTICE) no pacote distribuído.
+- [x] Licença do próprio app definida: **MIT** (`LICENSE`, também em `LICENSE.txt` no pacote e
+      exibida em Configurações → Sobre).
+- [ ] Confirmar a compatibilidade da MIT com os componentes distribuídos (em especial o FFmpeg
+      LGPL, distribuído como programa separado) e que a MIT não cobre os componentes de terceiros.
+- [ ] Incluir um arquivo de avisos de terceiros (NOTICE) no pacote distribuído (hoje:
+      `tools/licencas/`, com o inventário completo).
 
 ## 4. Privacidade (LGPD e afins)
 

@@ -2,9 +2,9 @@
 
 import pytest
 
-from youtube_audio_downloader.domain.errors import PreviewError
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import PREVIEW_NOT_READY_MESSAGE, YtDlpGateway
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
+from dlprip.domain.errors import PreviewError
+from dlprip.infrastructure.ytdlp.gateway import PREVIEW_NOT_READY_MESSAGE, YtDlpGateway
+from dlprip.infrastructure.ytdlp.options import ToolPaths
 
 URL = "https://rr1.googlevideo.com/videoplayback?expire=1&sig=x"
 

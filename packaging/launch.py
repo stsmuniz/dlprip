@@ -12,6 +12,6 @@ if __name__ == "__main__":
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
 
-    from youtube_audio_downloader import main
+    from dlprip import main
 
     main()

@@ -1,15 +1,15 @@
 import pytest
 
-from youtube_audio_downloader.domain.errors import InvalidInputError
-from youtube_audio_downloader.domain.input import InputKind, classify_input
-from youtube_audio_downloader.domain.jobs import (
+from dlprip.domain.errors import InvalidInputError
+from dlprip.domain.input import InputKind, classify_input
+from dlprip.domain.jobs import (
     DownloadJob,
     InvalidTransitionError,
     JobStatus,
     ProgressEvent,
 )
-from youtube_audio_downloader.domain.models import MP3_320, Video
-from youtube_audio_downloader.ui import format as fmt
+from dlprip.domain.models import MP3_320, Video
+from dlprip.ui import format as fmt
 
 VID = "aqz-KE-bpKQ"
 

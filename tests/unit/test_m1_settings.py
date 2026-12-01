@@ -2,12 +2,12 @@ import json
 
 import pytest
 
-from youtube_audio_downloader.application.services import SettingsService
-from youtube_audio_downloader.domain.errors import FileSystemError
-from youtube_audio_downloader.domain.models import AppSettings
-from youtube_audio_downloader.infrastructure import filesystem
-from youtube_audio_downloader.infrastructure.filesystem import validate_output_dir
-from youtube_audio_downloader.infrastructure.settings_repository import JsonSettingsRepository
+from dlprip.application.services import SettingsService
+from dlprip.domain.errors import FileSystemError
+from dlprip.domain.models import AppSettings
+from dlprip.infrastructure import filesystem
+from dlprip.infrastructure.filesystem import validate_output_dir
+from dlprip.infrastructure.settings_repository import JsonSettingsRepository
 
 
 # --- AppSettings ------------------------------------------------------------------
@@ -121,10 +121,31 @@ def test_system_theme_is_persisted(tmp_path):
 def test_palette_resolution():
     import flet as ft
 
-    from youtube_audio_downloader.ui.theme import DARK, LIGHT, palette_for
+    from dlprip.ui.theme import DARK, LIGHT, palette_for
 
     assert palette_for("dark", ft.Brightness.LIGHT) is DARK
     assert palette_for("light", ft.Brightness.DARK) is LIGHT
     assert palette_for("system", ft.Brightness.LIGHT) is LIGHT
     assert palette_for("system", ft.Brightness.DARK) is DARK
     assert palette_for("system", None) is DARK  # brilho desconhecido → padrão escuro (§8.1)
+
+
+# --- migração do nome anterior --------------------------------------------------------------
+
+def test_legacy_settings_are_migrated_once(tmp_path):
+    from dlprip.infrastructure.settings_repository import migrate_legacy_settings
+
+    old, new = tmp_path / "antigo", tmp_path / "novo"
+    JsonSettingsRepository(old).save(AppSettings(theme="light", initial_search_limit=24))
+    assert migrate_legacy_settings(old, new) is True
+    assert JsonSettingsRepository(new).load().theme == "light"
+    JsonSettingsRepository(new).save(AppSettings(theme="dark"))
+    assert migrate_legacy_settings(old, new) is False  # nunca sobrescreve a pasta nova
+    assert JsonSettingsRepository(new).load().theme == "dark"
+
+
+def test_migration_without_legacy_folder(tmp_path):
+    from dlprip.infrastructure.settings_repository import migrate_legacy_settings
+
+    assert migrate_legacy_settings(tmp_path / "nao-existe", tmp_path / "novo") is False
+    assert migrate_legacy_settings(None, tmp_path / "novo") is False

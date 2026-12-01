@@ -9,15 +9,15 @@ import yt_dlp
 from yt_dlp.cookies import SUPPORTED_BROWSERS
 from yt_dlp.utils import DownloadError
 
-from youtube_audio_downloader.domain.errors import AuthenticationError
-from youtube_audio_downloader.domain.jobs import CancelToken
-from youtube_audio_downloader.domain.models import (
+from dlprip.domain.errors import AuthenticationError
+from dlprip.domain.jobs import CancelToken
+from dlprip.domain.models import (
     MP3_320,
     SUPPORTED_COOKIE_BROWSERS,
     AppSettings,
     CookieConfig,
 )
-from youtube_audio_downloader.infrastructure.cookies import (
+from dlprip.infrastructure.cookies import (
     COOKIES_REJECTED_MESSAGE,
     NEEDS_LOGIN_MESSAGE,
     check_cookies,
@@ -25,11 +25,11 @@ from youtube_audio_downloader.infrastructure.cookies import (
     sanitize_cookie_text,
     translate_cookie_error,
 )
-from youtube_audio_downloader.infrastructure.logging_setup import YtDlpLogger
-from youtube_audio_downloader.infrastructure.settings_repository import JsonSettingsRepository
-from youtube_audio_downloader.infrastructure.ytdlp.downloader import YtDlpAudioDownloader
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
+from dlprip.infrastructure.logging_setup import YtDlpLogger
+from dlprip.infrastructure.settings_repository import JsonSettingsRepository
+from dlprip.infrastructure.ytdlp.downloader import YtDlpAudioDownloader
+from dlprip.infrastructure.ytdlp.gateway import YtDlpGateway
+from dlprip.infrastructure.ytdlp.options import ToolPaths
 
 from .test_m2_downloader_queue import FakeYDL, make_probe
 
@@ -147,7 +147,7 @@ def test_invalid_cookie_file_error_has_no_content(tmp_path):  # T-12
 
 def test_browser_profile_not_found_is_friendly():
     with pytest.raises(AuthenticationError) as exc:
-        check_cookies(CookieConfig("browser", browser="firefox", profile="perfil-inexistente-yad-123"))
+        check_cookies(CookieConfig("browser", browser="firefox", profile="perfil-inexistente-dlprip-123"))
     assert "Firefox" in exc.value.user_message
 
 
@@ -173,7 +173,7 @@ def test_translate_cookie_error_never_repeats_original_text(cause, fragment):
 # --- log sensível -------------------------------------------------------------------------------
 
 def test_sensitive_logger_omits_text(caplog):
-    caplog.set_level(logging.DEBUG, logger="yad")
+    caplog.set_level(logging.DEBUG, logger="dlprip")
     YtDlpLogger(sensitive=True).error(f"ERROR: invalid line {SECRET}")
     YtDlpLogger(sensitive=True).debug(f"[debug] {SECRET}")
     YtDlpLogger().warning("aviso normal")

@@ -5,11 +5,14 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-$name = "YouTube Audio Downloader"
+$name = "DLPRIP"
 $dist = Join-Path $root "dist"
 Write-Host "Versão $version"
 
 uv sync --group dev
+# FFmpeg/ffprobe (LGPL) e Deno vão junto do executável: o usuário não instala nada
+uv run python scripts\baixar_ferramentas.py
+if ($LASTEXITCODE -ne 0) { throw "preparação das ferramentas falhou" }
 uv run pytest -q
 if ($LASTEXITCODE -ne 0) { throw "testes unitários falharam" }
 
@@ -20,22 +23,37 @@ uv run flet pack packaging\launch.py `
     --product-version $version `
     --file-version "1.0.0.0" `
     --file-description "Obtém o áudio de conteúdos autorizados" `
-    --copyright "Uso sujeito aos termos das plataformas e dos titulares" `
+    --copyright "Copyright (c) 2026 Salustiano Muniz. Licença MIT." `
+    --icon src\dlprip\assets\icon.ico `
+    --add-data "src\dlprip\assets;dlprip\assets" `
     --distpath $dist `
     -D -y `
     -- --collect-data yt_dlp_ejs --collect-submodules yt_dlp_ejs --exclude-module mutagen `
        --copy-metadata yt-dlp --copy-metadata yt-dlp-ejs --copy-metadata flet `
-       --copy-metadata flet-video --copy-metadata youtube-audio-downloader
+       --copy-metadata flet-video --copy-metadata dlprip
 if ($LASTEXITCODE -ne 0) { throw "flet pack falhou" }
 
+Copy-Item -Recurse (Join-Path $root "vendor\tools") (Join-Path $dist "$name\tools")
+# “Sobre → Abrir licenças incluídas no app” abre esta pasta; LICENSE também fica na raiz do pacote
+Copy-Item (Join-Path $root "LICENSE") (Join-Path $dist "$name\LICENSE.txt")
+Copy-Item (Join-Path $root "LICENSE") (Join-Path $dist "$name\tools\licencas\DLPRIP-MIT.txt")
+Copy-Item (Join-Path $root "docs\LICENCAS_TERCEIROS.md") (Join-Path $dist "$name\tools\licencas")
+
+# autoteste com um PATH mínimo, como numa máquina sem FFmpeg nem runtime JS instalados
 $exe = Join-Path $dist "$name\$name.exe"
 $report = Join-Path $dist "autoteste.txt"
-& $exe --self-test --report $report | Out-Null
+$savedPath = $env:Path
+try {
+    $env:Path = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+    & $exe --self-test --report $report | Out-Null
+} finally {
+    $env:Path = $savedPath
+}
 Get-Content $report -Encoding UTF8
 if (-not (Select-String -Path $report -Pattern "AUTOTESTE OK" -Quiet -Encoding UTF8)) { throw "autoteste do executável falhou" }
 
 # o antivírus pode manter arquivos recém-gerados abertos por alguns segundos
-$zip = Join-Path $dist ("YouTubeAudioDownloader-$version-windows-x64.zip")
+$zip = Join-Path $dist ("DLPRIP-$version-windows-x64.zip")
 for ($try = 1; $try -le 5; $try++) {
     try {
         Remove-Item $zip -ErrorAction SilentlyContinue

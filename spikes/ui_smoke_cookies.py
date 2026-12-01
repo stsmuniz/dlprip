@@ -2,7 +2,7 @@
 não lê cookies reais de navegadores.
 
 Uso:
-    set YAD_CONFIG_DIR=<pasta temporária>
+    set DLPRIP_CONFIG_DIR=<pasta temporária>
     uv run python spikes/ui_smoke_cookies.py <pasta_screenshots>
 """
 
@@ -15,8 +15,8 @@ from pathlib import Path
 
 import flet as ft
 
-from youtube_audio_downloader import app as app_module
-from youtube_audio_downloader.ui import shell as shell_module
+from dlprip import app as app_module
+from dlprip.ui import shell as shell_module
 
 OUT = Path(sys.argv[1])
 FAKE_SECRET = "VALOR-FALSO-DE-TESTE-987"
@@ -61,7 +61,7 @@ async def main(page: ft.Page):
         await shot("01_auth_none")
 
         section._source_changed("browser")
-        view._set(cookie_profile="perfil-inexistente-yad")
+        view._set(cookie_profile="perfil-inexistente-dlprip")
         await show_auth()
         await shot("02_auth_browser")
         await view._test_cookies()  # sem consentimento: abre o diálogo
@@ -88,7 +88,7 @@ async def main(page: ft.Page):
         await shot("06_file_saved_and_tested")
         log.write(f"teste arquivo: {section.result.value}\nstatus: {section.status.value}\n")
 
-        cfg_dir = Path(os.environ["YAD_CONFIG_DIR"])
+        cfg_dir = Path(os.environ["DLPRIP_CONFIG_DIR"])
         settings_raw = (cfg_dir / "settings.json").read_text("utf-8")
         log.write(f"segredo no settings.json: {FAKE_SECRET in settings_raw}\n")
 
@@ -108,9 +108,9 @@ async def main(page: ft.Page):
 
 
 def section_cfg(view):
-    from youtube_audio_downloader.ui.components.cookie_section import draft_cookie_config
+    from dlprip.ui.components.cookie_section import draft_cookie_config
     return draft_cookie_config(view._draft)
 
 
 if __name__ == "__main__":
-    ft.run(main)
+    ft.run(main, assets_dir=str(app_module.ASSETS_DIR))

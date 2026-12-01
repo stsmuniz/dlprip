@@ -3,19 +3,19 @@ import threading
 
 import pytest
 
-from youtube_audio_downloader.application.download_queue import DownloadQueue
-from youtube_audio_downloader.application.services import AppServices, SettingsService
-from youtube_audio_downloader.domain.errors import (
+from dlprip.application.download_queue import DownloadQueue
+from dlprip.application.services import AppServices, SettingsService
+from dlprip.domain.errors import (
     InvalidInputError,
     MultipleItemsError,
 )
-from youtube_audio_downloader.domain.jobs import DownloadJob, JobStatus, batch_progress
-from youtube_audio_downloader.domain.models import MP3_320, Playlist, Video, unavailable_reason
-from youtube_audio_downloader.infrastructure.diagnostics import DependencyReport
-from youtube_audio_downloader.infrastructure.settings_repository import JsonSettingsRepository
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway, ensure_single_media
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
-from youtube_audio_downloader.ui.updates import CoalescedUpdate
+from dlprip.domain.jobs import DownloadJob, JobStatus, batch_progress
+from dlprip.domain.models import MP3_320, Playlist, Video, unavailable_reason
+from dlprip.infrastructure.diagnostics import DependencyReport
+from dlprip.infrastructure.settings_repository import JsonSettingsRepository
+from dlprip.infrastructure.ytdlp.gateway import YtDlpGateway, ensure_single_media
+from dlprip.infrastructure.ytdlp.options import ToolPaths
+from dlprip.ui.updates import CoalescedUpdate
 
 from .test_m2_downloader_queue import ScriptedDownloader
 
@@ -224,7 +224,7 @@ def test_start_batch_without_available_items_fails(tmp_path):
 
 
 def test_start_batch_requires_valid_folder(tmp_path):
-    from youtube_audio_downloader.domain.errors import FileSystemError
+    from dlprip.domain.errors import FileSystemError
 
     async def scenario():
         await services(tmp_path, []).start_batch("Lista", [video("a")], "relativo", MP3_320)
@@ -264,8 +264,8 @@ def _row(v):
 
     import flet as ft
 
-    from youtube_audio_downloader.ui.theme import DARK
-    from youtube_audio_downloader.ui.views.playlist_view import PlaylistRow
+    from dlprip.ui.theme import DARK
+    from dlprip.ui.views.playlist_view import PlaylistRow
 
     async def preview(_v):
         return None

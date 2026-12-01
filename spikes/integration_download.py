@@ -9,16 +9,16 @@ import asyncio
 import sys
 from pathlib import Path
 
-from youtube_audio_downloader.application.download_queue import DownloadQueue
-from youtube_audio_downloader.config.defaults import temp_dir
-from youtube_audio_downloader.domain.jobs import JobStatus
-from youtube_audio_downloader.domain.models import MP3_320
-from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics
-from youtube_audio_downloader.infrastructure.ffprobe import probe_audio
-from youtube_audio_downloader.infrastructure.logging_setup import configure_logging
-from youtube_audio_downloader.infrastructure.ytdlp.downloader import YtDlpAudioDownloader
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
+from dlprip.application.download_queue import DownloadQueue
+from dlprip.config.defaults import temp_dir
+from dlprip.domain.jobs import JobStatus
+from dlprip.domain.models import MP3_320
+from dlprip.infrastructure.diagnostics import DependencyDiagnostics
+from dlprip.infrastructure.ffprobe import probe_audio
+from dlprip.infrastructure.logging_setup import configure_logging
+from dlprip.infrastructure.ytdlp.downloader import YtDlpAudioDownloader
+from dlprip.infrastructure.ytdlp.gateway import YtDlpGateway
+from dlprip.infrastructure.ytdlp.options import ToolPaths
 
 
 async def main(url: str, out: Path) -> int:

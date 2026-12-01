@@ -10,12 +10,12 @@ from pathlib import Path
 
 import yt_dlp
 
-from youtube_audio_downloader.domain.models import PROFILES
-from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics, format_report
-from youtube_audio_downloader.infrastructure.ffprobe import probe_audio
-from youtube_audio_downloader.infrastructure.logging_setup import configure_logging, redact
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths, download_options
+from dlprip.domain.models import PROFILES
+from dlprip.infrastructure.diagnostics import DependencyDiagnostics, format_report
+from dlprip.infrastructure.ffprobe import probe_audio
+from dlprip.infrastructure.logging_setup import configure_logging, redact
+from dlprip.infrastructure.ytdlp.gateway import YtDlpGateway
+from dlprip.infrastructure.ytdlp.options import ToolPaths, download_options
 
 
 class CommandCapture:

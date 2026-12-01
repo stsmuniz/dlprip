@@ -1,9 +1,16 @@
-# YouTube Audio Downloader
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo_dark.png">
+    <img src="docs/img/logo_light.png" alt="Logo do DLPRIP" width="128" height="128">
+  </picture>
+</p>
+
+<h1 align="center">DLPRIP</h1>
 
 Aplicativo desktop (Python + Flet + yt-dlp + FFmpeg) para consultar, pré-visualizar e obter
-o áudio de conteúdos **que você tem autorização para baixar**. Aceita links do YouTube e de
-qualquer outro site suportado pelo yt-dlp (extratores dedicados ou extrator genérico para
-páginas e links diretos de mídia), pesquisa no YouTube e playlists. Conteúdo com DRM e
+o áudio de conteúdos **que você tem autorização para baixar**. Aceita links de qualquer site
+suportado pelo yt-dlp (extratores dedicados ou extrator genérico para páginas e links diretos de
+mídia), playlists e pesquisa por termos (os resultados da pesquisa vêm do YouTube). Conteúdo com DRM e
 transmissões ao vivo não são suportados. Especificação completa em
 `especificacao_youtube_audio_downloader.docx`.
 
@@ -15,22 +22,18 @@ transmissões ao vivo não são suportados. Especificação completa em
 
 ## Para quem vai usar (executável do Windows)
 
-### 1. Instale as dependências externas (uma vez)
-O app **não** inclui FFmpeg nem o runtime JavaScript; instale-os pelo terminal e depois
-**abra um terminal novo**:
-```powershell
-winget install Gyan.FFmpeg          # conversão e validação do áudio
-winget install DenoLand.Deno        # runtime JS para o YouTube (ou: winget install OpenJS.NodeJS.LTS)
-```
+### Instalação
+Não é preciso instalar mais nada: o pacote já traz o FFmpeg/ffprobe (conversão e validação do
+áudio) e o Deno (runtime JavaScript usado pelo yt-dlp) na pasta `tools`.
 
-### 2. Instale o app
-1. Extraia `YouTubeAudioDownloader-<versão>-windows-x64.zip` numa pasta (ex.: `C:\Apps`).
-2. Abra `YouTube Audio Downloader\YouTube Audio Downloader.exe`.
-3. Na primeira abertura, confira **Configurações → Diagnóstico**: tudo deve aparecer em verde.
+1. Extraia `DLPRIP-<versão>-windows-x64.zip` numa pasta (ex.: `C:\Apps`).
+2. Abra `DLPRIP\DLPRIP.exe`. Mantenha a pasta `tools` ao lado do executável.
+3. Na primeira abertura, confira **Configurações → Diagnóstico**: tudo deve aparecer em verde,
+   com FFmpeg, ffprobe e o runtime JS marcados como “incluído no app”.
 
 Para um relatório sem abrir a janela:
 ```powershell
-& ".\YouTube Audio Downloader.exe" --self-test --online --report autoteste.txt
+& ".\DLPRIP.exe" --self-test --online --report autoteste.txt
 ```
 
 O Windows pode exibir um alerta do SmartScreen (executável não assinado) e alguns antivírus
@@ -51,7 +54,10 @@ você tem acesso legítimo.
 ### Requisitos
 - Python 3.14
 - [uv](https://docs.astral.sh/uv/) disponível no PATH
-- FFmpeg + ffprobe e um runtime JS (Deno, Node.js 22+ ou Bun), como acima
+- FFmpeg + ffprobe e um runtime JS (Deno, Node.js 22+ ou Bun). Para usar as mesmas versões do
+  executável, rode `uv run python scripts/baixar_ferramentas.py`: elas vão para `vendor/tools`
+  (fora do git) e o app passa a preferi-las às do PATH. Sem essa pasta, o app usa as do PATH
+  (ex.: `winget install Gyan.FFmpeg` e `winget install DenoLand.Deno`).
 
 ### Instalação do uv (Windows)
 Escolha **uma** das formas abaixo e, em seguida, **abra um terminal novo** (terminais já
@@ -74,19 +80,19 @@ $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 
 Confirme em um terminal novo com `uv --version`. Se aparecer `uv não é reconhecido como nome de
 cmdlet`, o terminal foi aberto antes da alteração do PATH: abra outro, ou execute pelo caminho
-completo `& "$env:APPDATA\Python\Python314\Scripts\uv.exe" run youtube-audio-downloader`.
+completo `& "$env:APPDATA\Python\Python314\Scripts\uv.exe" run dlprip`.
 
 ### Uso
 Na pasta do projeto:
 ```powershell
 uv sync                                        # cria o .venv e instala as dependências
-uv run youtube-audio-downloader                # abre o app
-uv run youtube-audio-downloader --self-test    # autoteste sem interface (--online para testar a rede)
-uv run yad-diagnostics                         # só o diagnóstico de dependências
+uv run dlprip                # abre o app
+uv run dlprip --self-test    # autoteste sem interface (--online para testar a rede)
+uv run dlprip-diagnostics                         # só o diagnóstico de dependências
 ```
 Na primeira execução, o Flet baixa o seu cliente desktop ("Preparing Flet ... for the first
 use"); isso acontece só uma vez. Para isolar configurações e logs (testes), defina
-`YAD_CONFIG_DIR`.
+`DLPRIP_CONFIG_DIR`.
 
 ### Testes e regressão
 ```powershell
@@ -102,9 +108,23 @@ screenshots e logs.
 ```powershell
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 ```
-Gera `dist\YouTube Audio Downloader\` e o zip de distribuição, roda os testes antes e o
-autoteste do executável depois. O pacote exclui o módulo `mutagen` (GPL), que o app não usa.
+Gera `dist\DLPRIP\` e o zip de distribuição. Antes, prepara as ferramentas incluídas
+(`scripts/baixar_ferramentas.py`: FFmpeg 9.1 LGPL e Deno, com verificação de SHA-256) e roda os
+testes; depois copia `vendor\tools` para `dist\DLPRIP\tools` e roda o autoteste do executável
+com um PATH mínimo, para garantir que ele não depende de nada instalado na máquina. O pacote
+exclui o módulo `mutagen` (GPL), que o app não usa.
 Inventário de licenças: `uv run python scripts/licencas.py`.
+
+### Logo e ícones
+Os originais (2000 px, fundo transparente) ficam em `branding/`: `dlprip_dark.png` (nota branca,
+para fundos escuros) e `dlprip_light.png` (nota preta, para fundos claros). Depois de alterá-los,
+regenere os derivados com `uv run python scripts/gerar_logos.py`:
+
+| Arquivo | Uso |
+|---|---|
+| `src/dlprip/assets/logo_dark.png`, `logo_light.png` (256 px) | Tela inicial e barra superior, conforme o tema |
+| `src/dlprip/assets/icon.ico` (16–256 px), `icon.png` | Ícone da janela e do executável (interior branco, legível em barras claras e escuras) |
+| `docs/img/logo_dark.png`, `logo_light.png` | README e documentação |
 
 ### Ferramentas de desenvolvimento (`spikes/`)
 - `spike_metadata_audio.py <URL> <pasta>` — metadados + conversão MP3 validada com ffprobe
@@ -114,6 +134,11 @@ Inventário de licenças: `uv run python scripts/licencas.py`.
 - `ui_smoke_search.py <pasta> "<termos>" [pasta_download]` — pesquisa: grade, carregar mais, preview, detalhe, download pelo cartão
 - `ui_smoke_playlist.py <pasta> <URL_playlist> <pasta_download> [URL_video_com_list]` — playlist: seleção, lote, progresso agregado, cancelamento
 - `ui_smoke_cookies.py <pasta>` — autenticação opcional com cookies.txt falso (não lê cookies reais)
+
+## Licença
+O DLPRIP é software livre sob a [licença MIT](LICENSE). Os componentes de terceiros têm
+licenças próprias, listadas em [Licenças de terceiros](docs/LICENCAS_TERCEIROS.md) e, no
+executável, em **Configurações → Sobre → Abrir licenças incluídas no app**.
 
 ## Status
 - [x] M0 — validação técnica

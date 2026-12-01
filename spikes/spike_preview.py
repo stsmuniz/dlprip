@@ -12,13 +12,13 @@ from pathlib import Path
 import flet as ft
 import flet_video as fv
 
-from youtube_audio_downloader.domain.errors import AppError
-from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics
-from youtube_audio_downloader.infrastructure.logging_setup import configure_logging
-from youtube_audio_downloader.infrastructure.ytdlp.gateway import YtDlpGateway
-from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths
+from dlprip.domain.errors import AppError
+from dlprip.infrastructure.diagnostics import DependencyDiagnostics
+from dlprip.infrastructure.logging_setup import configure_logging
+from dlprip.infrastructure.ytdlp.gateway import YtDlpGateway
+from dlprip.infrastructure.ytdlp.options import ToolPaths
 
-log = logging.getLogger("yad.spike.preview")
+log = logging.getLogger("dlprip.spike.preview")
 
 
 async def main(page: ft.Page):

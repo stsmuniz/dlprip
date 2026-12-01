@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import flet as ft
 
-from youtube_audio_downloader.domain.errors import PreviewError
-from youtube_audio_downloader.domain.models import Video
-from youtube_audio_downloader.ui.components.preview_surface import PreviewSurface
-from youtube_audio_downloader.ui.theme import DARK
+from dlprip.domain.errors import PreviewError
+from dlprip.domain.models import Video
+from dlprip.ui.components.preview_surface import PreviewSurface
+from dlprip.ui.theme import DARK
 
 VIDEO = Video(id="aqz-KE-bpKQ", title="t", webpage_url="https://www.youtube.com/watch?v=aqz-KE-bpKQ",
               thumbnail_url="https://i.ytimg.com/vi/aqz-KE-bpKQ/hq.jpg")

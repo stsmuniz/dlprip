@@ -1,8 +1,10 @@
 [project]
-name = "youtube-audio-downloader"
+name = "dlprip"
 version = "1.0.0rc1"
 description = "Aplicativo desktop (Flet + yt-dlp + FFmpeg) para consultar, pré-visualizar e obter áudio de conteúdos autorizados."
 requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "flet>=1.1.4",
     "flet-desktop>=1.1.4",
@@ -12,9 +14,9 @@ dependencies = [
 ]
 
 [project.scripts]
-youtube-audio-downloader = "youtube_audio_downloader:main"
-yad-diagnostics = "youtube_audio_downloader.infrastructure.diagnostics:main"
-yad-selftest = "youtube_audio_downloader.selftest:main"
+dlprip = "dlprip:main"
+dlprip-diagnostics = "dlprip.infrastructure.diagnostics:main"
+dlprip-selftest = "dlprip.selftest:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -27,6 +29,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pillow>=13.0.0",
     "pyinstaller>=6.22.3",
     "pytest>=9.2.0",
 ]

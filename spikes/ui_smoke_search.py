@@ -1,7 +1,7 @@
 """Smoke visual do M3 (pesquisa): grade, carregar mais, preview, detalhe/voltar, diálogo, vazio.
 
 Uso:
-    set YAD_CONFIG_DIR=<pasta temporária>
+    set DLPRIP_CONFIG_DIR=<pasta temporária>
     uv run python spikes/ui_smoke_search.py <pasta_screenshots> "<termos>"
 """
 
@@ -12,8 +12,8 @@ from pathlib import Path
 
 import flet as ft
 
-from youtube_audio_downloader import app as app_module
-from youtube_audio_downloader.ui import shell as shell_module
+from dlprip import app as app_module
+from dlprip.ui import shell as shell_module
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "screenshots_search")
 QUERY = sys.argv[2] if len(sys.argv) > 2 else "blender open movie"
@@ -86,7 +86,7 @@ async def main(page: ft.Page):
         page.pop_dialog()
 
         if len(sys.argv) > 3:  # pasta de download: baixa o 1º resultado e acompanha o cartão
-            from youtube_audio_downloader.domain.models import PROFILES
+            from dlprip.domain.models import PROFILES
             job = await shell.services.start_download(cards[0].video, Path(sys.argv[3]).resolve(),
                                                       PROFILES["mp3_320"])
             await wait_for(lambda: job.status not in ("pending", "inspecting"))
@@ -114,4 +114,4 @@ async def main(page: ft.Page):
 
 
 if __name__ == "__main__":
-    ft.run(main)
+    ft.run(main, assets_dir=str(app_module.ASSETS_DIR))
