@@ -1,22 +1,47 @@
-# Python-generated files
+# Python
 __pycache__/
-*.py[oc]
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Ambiente virtual
+.venv/
+venv/
+
+# Testes e ferramentas de análise
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Empacotamento (flet pack / PyInstaller)
 build/
 dist/
 wheels/
-*.egg-info
-
-# Virtual environments
-.venv
-
-# App
-spikes/logs/
-*.log
-
-# Empacotamento
-dist/
-build/
 *.spec
 
 # Ferramentas de terceiros baixadas por scripts/baixar_ferramentas.py
 vendor/
+
+# Logs do app e dos spikes
+spikes/logs/
+*.log
+
+# Dados sensíveis: nunca versionar cookies nem variáveis de ambiente
+cookies.txt
+*cookies*.txt
+.env
+.env.*
+
+# Editores e sistema operacional
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Configurações locais do Claude Code
+.claude/settings.local.json
