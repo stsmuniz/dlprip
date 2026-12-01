@@ -12,3 +12,8 @@ wheels/
 # App
 spikes/logs/
 *.log
+
+# Empacotamento
+dist/
+build/
+*.spec

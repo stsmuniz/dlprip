@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -56,6 +57,22 @@ def validate_output_dir(raw: str | Path, min_free_bytes: int = MIN_FREE_BYTES) -
             f"Espaço livre insuficiente ({free // (1024 * 1024)} MB). Escolha outra pasta."
         )
     return FolderCheck(path=path.resolve(), exists=path.exists(), free_bytes=free)
+
+
+def cleanup_stale_temp(root: Path, older_than_hours: float = 12.0) -> int:
+    """Remove pastas de jobs antigas deixadas por um encerramento abrupto (§16)."""
+    if not root.is_dir():
+        return 0
+    limit = time.time() - older_than_hours * 3600
+    removed = 0
+    for child in root.iterdir():
+        try:
+            if child.is_dir() and child.stat().st_mtime < limit:
+                shutil.rmtree(child, ignore_errors=True)
+                removed += 1
+        except OSError:
+            continue
+    return removed
 
 
 def open_in_file_manager(path: Path) -> None:

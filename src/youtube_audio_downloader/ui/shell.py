@@ -1,5 +1,6 @@
 """Shell da aplicação: barra superior, navegação entre estados e campo persistente (§8.2, RF-007)."""
 
+import asyncio
 import logging
 
 import flet as ft
@@ -273,7 +274,12 @@ class AppShell:
         self._queue_btn.badge = ft.Badge(label=str(active)) if active else None
 
     async def startup(self) -> None:
+        # fechar a janela com downloads ativos pede confirmação
+        self.page.window.prevent_close = True
+        self.page.window.on_event = self._on_window_event
         report = await self.services.run_diagnostics()
+        log.info("dependências: %s", "; ".join(
+            f"{i.name}={i.version or 'ausente'}{' (atenção)' if i.warning else ''}" for i in report.items))
         missing = [i.name for i in report.items if i.required and not i.available]
         if missing:
             log.warning("dependências ausentes: %s", ", ".join(missing))
@@ -281,3 +287,43 @@ class AppShell:
         if self.route == HOME:
             self.home.show_missing_dependencies(missing)
         self.page.update()
+
+    # --- encerramento ----------------------------------------------------------------
+    async def _on_window_event(self, e) -> None:
+        if e.type == ft.WindowEventType.CLOSE:
+            await self.request_close()
+
+    async def request_close(self) -> None:
+        active = self.services.queue.active_count
+        if not active:
+            await self._exit()
+            return
+
+        async def leave(_e):
+            self.page.pop_dialog()
+            await self._exit()
+
+        def stay(_e):
+            self.page.pop_dialog()
+
+        message = (
+            f"Há {active} downloads na fila. Se sair agora, eles serão cancelados"
+            if active > 1 else "Há 1 download na fila. Se sair agora, ele será cancelado"
+        ) + " e os arquivos incompletos serão descartados."
+        self.page.show_dialog(ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Downloads em andamento"),
+            content=ft.Text(message, width=460),
+            actions=[ft.TextButton("Continuar baixando", on_click=stay),
+                     ft.FilledButton("Sair mesmo assim", icon=ft.Icons.LOGOUT, on_click=leave)],
+        ))
+
+    async def _exit(self) -> None:
+        log.info("encerrando o app")
+        await self.player.stop()
+        if self.services.queue.cancel_all():
+            try:  # dá tempo para o downloader limpar os temporários
+                await asyncio.wait_for(self.services.queue.wait_idle(), timeout=10)
+            except TimeoutError:
+                log.warning("encerrando com download ainda finalizando")
+        await self.page.window.destroy()

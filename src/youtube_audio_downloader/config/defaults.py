@@ -7,7 +7,7 @@ from platformdirs import user_cache_path, user_config_path, user_log_path
 
 APP_NAME = "YouTube Audio Downloader"
 APP_DIR_NAME = "YouTubeAudioDownloader"
-APP_VERSION = "0.1.0"
+APP_VERSION = "1.0.0rc1"  # manter igual ao pyproject.toml (há teste)
 
 MIN_FREE_BYTES = 50 * 1024 * 1024
 

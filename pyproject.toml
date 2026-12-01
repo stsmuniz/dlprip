@@ -1,6 +1,6 @@
 [project]
 name = "youtube-audio-downloader"
-version = "0.1.0"
+version = "1.0.0rc1"
 description = "Aplicativo desktop (Flet + yt-dlp + FFmpeg) para consultar, pré-visualizar e obter áudio de conteúdos autorizados."
 requires-python = ">=3.14"
 dependencies = [
@@ -14,9 +14,12 @@ dependencies = [
 [project.scripts]
 youtube-audio-downloader = "youtube_audio_downloader:main"
 yad-diagnostics = "youtube_audio_downloader.infrastructure.diagnostics:main"
+yad-selftest = "youtube_audio_downloader.selftest:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not integration'"
+markers = ["integration: usa rede e fontes reais (rodar com: pytest -m integration)"]
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
@@ -24,5 +27,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pyinstaller>=6.22.3",
     "pytest>=9.2.0",
 ]

@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 
 import flet as ft
 
-from youtube_audio_downloader.config.defaults import APP_VERSION
+from youtube_audio_downloader.config.defaults import APP_VERSION, log_dir
 from youtube_audio_downloader.domain.models import PROFILES, SEARCH_LIMIT_OPTIONS, AppSettings
 from youtube_audio_downloader.domain.errors import AuthenticationError
 from youtube_audio_downloader.infrastructure.diagnostics import DependencyReport
@@ -98,6 +98,8 @@ class SettingsView:
                         "Diagnóstico",
                         ft.Column([
                             ft.Row([self._diag_btn, self._diag_busy,
+                                    ft.TextButton("Abrir pasta de logs", icon=ft.Icons.FOLDER_OPEN,
+                                                  on_click=self._open_logs),
                                     ft.Text(f"Versão do app: {APP_VERSION}", size=12, color=p.muted)]),
                             self._diag_list,
                         ]),
@@ -238,7 +240,9 @@ class SettingsView:
         p = self._ctx.palette
         rows = []
         for item in report.items:
-            if item.available:
+            if item.available and item.warning:
+                icon, color = ft.Icons.WARNING_AMBER_ROUNDED, p.warning
+            elif item.available:
                 icon, color = ft.Icons.CHECK_CIRCLE, p.success
             elif item.required:
                 icon, color = ft.Icons.ERROR, p.error
@@ -257,6 +261,11 @@ class SettingsView:
                    else "Há dependências obrigatórias ausentes; o download não funcionará até corrigi-las.")
         rows.append(ft.Text(summary, size=12, color=p.success if report.ok else p.error))
         self._diag_list.controls = rows
+
+    async def _open_logs(self, _e) -> None:
+        folder = log_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        await self._ctx.services.open_folder(folder)
 
     async def scroll_to_diagnostics(self) -> None:
         await self._scroll_column.scroll_to(scroll_key="diagnostics", duration=300)

@@ -110,6 +110,13 @@ class DownloadQueue:
             ids[ids.index(old.id)] = job.id
         return job
 
+    def cancel_all(self) -> int:
+        """Cancela todos os jobs não finalizados; devolve quantos foram afetados."""
+        active = [j for j in self.jobs if not j.is_terminal]
+        for job in active:
+            self.cancel(job.id)
+        return len(active)
+
     def cancel(self, job_id: str) -> None:
         job = self.get(job_id)
         if job is None or job.is_terminal:

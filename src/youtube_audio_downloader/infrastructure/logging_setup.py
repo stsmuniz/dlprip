@@ -1,8 +1,15 @@
 """Logs locais sanitizados (RNF-004, RNF-009)."""
 
 import logging
+import logging.handlers
+import os
 import re
+import sys
+import traceback
 from pathlib import Path
+
+LOG_MAX_BYTES = 1_000_000
+LOG_BACKUPS = 3
 
 _URL_RE = re.compile(r"(https?://[^\s?#'\"]+)(\?[^\s'\"]*)?")
 _SECRET_RE = re.compile(
@@ -22,10 +29,25 @@ def redact(text: str) -> str:
 
 
 class RedactingFilter(logging.Filter):
+    """Sanitiza a mensagem *e* o traceback (exceções podem carregar URLs assinadas)."""
+
     def filter(self, record: logging.LogRecord) -> bool:
-        record.msg = redact(record.getMessage())
+        text = record.getMessage()
+        if record.exc_info:
+            text += "\n" + "".join(traceback.format_exception(*record.exc_info)).rstrip()
+            record.exc_info = None
+            record.exc_text = None
+        record.msg = redact(text)
         record.args = None
         return True
+
+
+def ensure_std_streams() -> None:
+    """Executável sem console: stdout/stderr são None e quebrariam logging e yt-dlp."""
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
 
 
 def configure_logging(log_dir: Path | None = None, level: int = logging.INFO) -> None:
@@ -34,10 +56,13 @@ def configure_logging(log_dir: Path | None = None, level: int = logging.INFO) ->
         return
     root.setLevel(level)
     fmt = logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s")
-    handlers: list[logging.Handler] = [logging.StreamHandler()]
+    handlers: list[logging.Handler] = []
+    if sys.stderr is not None and not getattr(sys, "frozen", False):
+        handlers.append(logging.StreamHandler())
     if log_dir is not None:
         log_dir.mkdir(parents=True, exist_ok=True)
-        handlers.append(logging.FileHandler(log_dir / "app.log", encoding="utf-8"))
+        handlers.append(logging.handlers.RotatingFileHandler(
+            log_dir / "app.log", maxBytes=LOG_MAX_BYTES, backupCount=LOG_BACKUPS, encoding="utf-8"))
     for h in handlers:
         h.setFormatter(fmt)
         h.addFilter(RedactingFilter())

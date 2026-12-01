@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from datetime import date
 from dataclasses import dataclass, field
 from importlib import metadata
 
@@ -19,6 +20,9 @@ JS_RUNTIMES: tuple[tuple[str, str, list[str], str, tuple[int, ...]], ...] = (
 )
 
 
+YTDLP_MAX_AGE_DAYS = 90
+
+
 @dataclass(frozen=True, slots=True)
 class DependencyStatus:
     name: str
@@ -27,6 +31,19 @@ class DependencyStatus:
     version: str | None = None
     path: str | None = None
     detail: str = ""
+    warning: bool = False  # disponível, mas merece atenção (ex.: versão antiga)
+
+
+def ytdlp_age_days(version: str, today: date | None = None) -> int | None:
+    """Versões do yt-dlp são datas (AAAA.MM.DD[.n]); devolve a idade em dias."""
+    m = re.match(r"^(\d{4})\.(\d{2})\.(\d{2})", version or "")
+    if not m:
+        return None
+    try:
+        released = date(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+    return ((today or date.today()) - released).days
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +93,9 @@ class DependencyDiagnostics:
         which: Callable[[str], str | None] = which_with_fresh_path,
         run_version: Callable[[str, list[str]], str | None] | None = None,
         package_version: Callable[[str], str | None] | None = None,
+        today: date | None = None,
     ):
+        self._today = today
         self._which = which
         self._run = run_version or self._default_run
         self._pkg = package_version or self._default_pkg
@@ -105,6 +124,18 @@ class DependencyDiagnostics:
             name=name, available=version is not None, required=required,
             version=version, detail="" if version else hint,
         )
+
+    def _ytdlp(self) -> DependencyStatus:
+        status = self._package("yt-dlp", True, "Instale o pacote yt-dlp.")
+        age = ytdlp_age_days(status.version or "", self._today)
+        if status.available and age is not None and age > YTDLP_MAX_AGE_DAYS:
+            return DependencyStatus(
+                name=status.name, available=True, required=True, version=status.version,
+                warning=True,
+                detail=(f"Versão com {age} dias. O YouTube muda com frequência; se consultas "
+                        "falharem, atualize o yt-dlp (veja Solução de problemas)."),
+            )
+        return status
 
     def _binary(self, name: str, regex: str, hint: str) -> DependencyStatus:
         path = self._which(name)
@@ -147,7 +178,7 @@ class DependencyDiagnostics:
         items = [
             DependencyStatus(name="Python", available=True, required=True,
                              version=sys.version.split()[0], path=sys.executable),
-            self._package("yt-dlp", True, "Instale o pacote yt-dlp."),
+            self._ytdlp(),
             self._package("yt-dlp-ejs", True, "Instale yt-dlp[default] para obter o yt-dlp-ejs."),
             js_status,
             self._binary("ffmpeg", r"^ffmpeg version (\S+)",
