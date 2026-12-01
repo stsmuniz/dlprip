@@ -30,10 +30,17 @@ class SettingsView:
         self._draft = self._saved
         p = ctx.palette
 
+        music = ctx.services.fallback_output_dir()
+        # sem rótulo dentro do campo (o card já se chama "Pasta de destino"): assim a dica com a
+        # pasta Música aparece quando não há pasta padrão
         self._folder = FolderField(
-            ctx, "Pasta padrão", self._draft.default_output_dir,
+            ctx, None, self._draft.default_output_dir,
             on_change=lambda v: self._set(default_output_dir=v),
-            helper="Só pré-preenche a escolha. A pasta continua sendo confirmada antes de cada download.",
+            helper=("Pré-preenche o destino até você escolher outra pasta num download; daí em "
+                    "diante vale a última escolhida."),
+            placeholder=f"Música do sistema ({music})" if music else "Nenhuma pasta selecionada",
+            clear_tooltip=("Voltar a usar a pasta Música do sistema" if music
+                           else "Remover a pasta padrão"),
         )
         self._profile = ft.RadioGroup(
             value=self._draft.audio_profile,
@@ -166,6 +173,9 @@ class SettingsView:
 
     async def _persist(self) -> None:
         previous = self._saved
+        if self._draft.default_output_dir != previous.default_output_dir:
+            # nova pasta padrão passa a valer já no próximo download, acima da última escolhida
+            self._draft = dataclasses.replace(self._draft, last_output_dir=None)
         try:
             self._saved = await self._ctx.services.save_settings(self._draft)
         except OSError as exc:

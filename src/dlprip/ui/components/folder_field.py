@@ -12,12 +12,16 @@ class FolderField:
     def __init__(
         self,
         ctx: UiContext,
-        label: str,
+        label: str | None,
         value: str | None,
         on_change: Callable[[str | None], None],
         allow_clear: bool = True,
         helper: str | None = None,
+        placeholder: str = "Nenhuma pasta selecionada",
+        clear_tooltip: str = "Remover a pasta padrão",
     ):
+        """on_change recebe a nova pasta; quem o fornece deve redesenhar o que alterar fora
+        deste campo (o campo só atualiza a própria linha)."""
         self._ctx = ctx
         self._on_change = on_change
         self.value = value
@@ -25,7 +29,7 @@ class FolderField:
         self._text = ft.TextField(
             label=label,
             value=value or "",
-            hint_text="Nenhuma pasta selecionada",
+            hint_text=placeholder,
             helper=helper,
             read_only=True,
             expand=True,
@@ -40,7 +44,7 @@ class FolderField:
         )
         self._clear_btn = ft.TextButton(
             "Limpar", on_click=self._clear, visible=allow_clear,
-            tooltip="Remover a pasta padrão",
+            tooltip=clear_tooltip,
         )
         self.control = ft.Row(
             [self._text, self._busy, self._pick_btn, self._clear_btn],

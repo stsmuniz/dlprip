@@ -70,6 +70,7 @@ class AppSettings:
 
     theme: str = "dark"
     default_output_dir: str | None = None
+    last_output_dir: str | None = None  # última pasta escolhida num download (pré-preenche a próxima)
     audio_profile: str = DEFAULT_PROFILE_ID
     initial_search_limit: int = 12
     download_concurrency: int = 1
@@ -86,6 +87,7 @@ class AppSettings:
         d = cls()
         theme = data.get("theme")
         out_dir = data.get("default_output_dir")
+        last_dir = data.get("last_output_dir")
         profile = data.get("audio_profile")
         limit = data.get("initial_search_limit")
         conc = data.get("download_concurrency")
@@ -106,6 +108,7 @@ class AppSettings:
         return cls(
             theme=theme if theme in THEMES else d.theme,
             default_output_dir=out_dir if isinstance(out_dir, str) and out_dir.strip() else None,
+            last_output_dir=last_dir if isinstance(last_dir, str) and last_dir.strip() else None,
             audio_profile=profile if profile in PROFILES else d.audio_profile,
             initial_search_limit=limit if limit in SEARCH_LIMIT_OPTIONS else d.initial_search_limit,
             download_concurrency=(
@@ -124,6 +127,7 @@ class AppSettings:
         return {
             "theme": self.theme,
             "default_output_dir": self.default_output_dir,
+            "last_output_dir": self.last_output_dir,
             "audio_profile": self.audio_profile,
             "initial_search_limit": self.initial_search_limit,
             "download_concurrency": self.download_concurrency,

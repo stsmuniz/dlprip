@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from platformdirs import user_cache_path, user_config_path, user_log_path
+from platformdirs import user_cache_path, user_config_path, user_log_path, user_music_dir
 
 APP_NAME = "DLPRIP"
 APP_DIR_NAME = "DLPRIP"
@@ -39,6 +39,15 @@ def bundled_tools_dir() -> Path | None:
     else:
         candidate = Path(__file__).resolve().parents[3] / "vendor" / TOOLS_DIR_NAME
     return candidate if candidate.is_dir() else None
+
+
+def system_music_dir() -> str | None:
+    """Pasta Música do sistema (pré-preenche o destino quando não há pasta padrão salva)."""
+    try:
+        path = Path(user_music_dir())
+    except Exception:  # noqa: BLE001 - pasta especial indisponível no SO
+        return None
+    return str(path) if path.is_dir() else None
 
 
 def config_dir() -> Path:

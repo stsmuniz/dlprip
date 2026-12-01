@@ -73,8 +73,10 @@ class AppServices:
         diagnostics: DependencyDiagnostics,
         gateway_factory: Callable[[ToolPaths, CookieConfig | None], MediaGateway],
         downloader_factory: Callable[[ToolPaths, CookieConfig | None], AudioDownloader],
+        fallback_output_dir: Callable[[], str | None] = lambda: None,
     ):
         self.settings = settings
+        self._fallback_output_dir = fallback_output_dir
         self._diagnostics = diagnostics
         self._gateway_factory = gateway_factory
         self.last_report: DependencyReport | None = None
@@ -101,6 +103,29 @@ class AppServices:
 
     async def _ensure_report(self) -> DependencyReport:
         return self.last_report or await self.run_diagnostics()
+
+    def fallback_output_dir(self) -> str | None:
+        """Pasta Música do sistema, usada quando não há pasta padrão nas configurações."""
+        return self._fallback_output_dir()
+
+    def default_output_dir(self) -> str | None:
+        """Pasta que pré-preenche o destino: a última escolhida num download, a padrão das
+        configurações ou a Música do sistema, nessa ordem, pulando as que não existem mais."""
+        current = self.settings.current
+        for candidate in (current.last_output_dir, current.default_output_dir):
+            if candidate and Path(candidate).is_dir():
+                return candidate
+        # nenhuma existe: a Música do sistema; sem ela, a configurada (a view mostra o erro)
+        return self.fallback_output_dir() or current.default_output_dir or current.last_output_dir
+
+    async def remember_output_dir(self, path: str | Path | None) -> None:
+        """Guarda a pasta escolhida para pré-preencher o próximo download (também após reiniciar)."""
+        if not path or str(path) == self.settings.current.last_output_dir:
+            return
+        try:
+            await self.save_settings(self.settings.updated(last_output_dir=str(path)))
+        except OSError as exc:  # lembrar é conveniência: não atrapalha o download
+            log.warning("não foi possível lembrar a última pasta: %s", type(exc).__name__)
 
     async def check_folder(self, path: str | Path) -> FolderCheck:
         return await asyncio.to_thread(validate_output_dir, path)

@@ -21,16 +21,19 @@ class Palette:
     outline: str
 
 
+# Cor de destaque = vermelho do logo. Cinzas neutros (sem tom azulado) nos dois temas.
+BRAND_RED = "#FC0000"
+
 DARK = Palette(
-    name="dark", background="#11151D", surface="#1B2330", surface_high="#243044",
-    text="#E8EDF5", muted="#9AA7B8", accent="#4C8DFF", on_accent="#FFFFFF",
-    success="#2BAE84", error="#E05D65", warning="#E0A84C", outline="#2F3B4F",
+    name="dark", background="#121212", surface="#1E1E1E", surface_high="#292929",
+    text="#EDEDED", muted="#A3A3A3", accent=BRAND_RED, on_accent="#FFFFFF",
+    success="#2BAE84", error="#FF7A7A", warning="#E0A84C", outline="#333333",
 )
 
 LIGHT = Palette(
-    name="light", background="#F4F6FA", surface="#FFFFFF", surface_high="#E9EDF4",
-    text="#11151D", muted="#566275", accent="#2F6FE4", on_accent="#FFFFFF",
-    success="#1E8E6A", error="#C8434C", warning="#A86B12", outline="#CBD3DF",
+    name="light", background="#F5F5F5", surface="#FFFFFF", surface_high="#EBEBEB",
+    text="#121212", muted="#5E5E5E", accent=BRAND_RED, on_accent="#FFFFFF",
+    success="#1E8E6A", error="#B3261E", warning="#A86B12", outline="#D4D4D4",
 )
 
 

@@ -14,7 +14,8 @@ from dlprip.infrastructure.settings_repository import JsonSettingsRepository
 
 def test_defaults_match_spec():
     assert AppSettings().to_dict() == {
-        "theme": "dark", "default_output_dir": None, "audio_profile": "mp3_320",
+        "theme": "dark", "default_output_dir": None, "last_output_dir": None,
+        "audio_profile": "mp3_320",
         "initial_search_limit": 12, "download_concurrency": 1, "preview_fallback": "browser",
         "cookie_source": "none", "cookie_browser": None, "cookie_profile": None,
         "cookie_file": None, "cookie_consent": False,

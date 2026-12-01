@@ -77,6 +77,11 @@ class AppShell:
         async def go_settings(_e):
             await self.navigate(SETTINGS)
 
+        async def go_back(_e):
+            await self.go_back()
+
+        self._back_btn = ft.IconButton(ft.Icons.ARROW_BACK, tooltip="Voltar", on_click=go_back,
+                                       icon_color=p.text, visible=False)
         self._queue_btn = ft.IconButton(ft.Icons.QUEUE_MUSIC, tooltip="Fila de downloads",
                                         on_click=go_queue, icon_color=p.muted)
         self._settings_btn = ft.IconButton(ft.Icons.SETTINGS_OUTLINED, tooltip="Configurações",
@@ -89,7 +94,8 @@ class AppShell:
             padding=ft.Padding.symmetric(horizontal=8, vertical=6), ink=True,
         )
         top_bar = ft.Container(
-            ft.Row([brand, self._top_field_box, self._spacer, self._queue_btn, self._settings_btn],
+            ft.Row([self._back_btn, brand, self._top_field_box, self._spacer, self._queue_btn,
+                    self._settings_btn],
                    vertical_alignment=ft.CrossAxisAlignment.CENTER),
             bgcolor=p.surface, padding=ft.Padding.symmetric(horizontal=12, vertical=8),
             border=ft.Border.only(bottom=ft.BorderSide(1, p.outline)),
@@ -108,6 +114,8 @@ class AppShell:
         # após a primeira interação, o campo permanece no topo (RF-007)
         self._top_field_box.visible = self.route != HOME and bool(self.query)
         self._spacer.visible = not self._top_field_box.visible
+        self._back_btn.visible = self.route != HOME
+        self._back_btn.tooltip = self.back_label()
         self._queue_btn.icon_color = p.accent if self.route == QUEUE else p.muted
         self._settings_btn.icon_color = p.accent if self.route == SETTINGS else p.muted
         if self._route_view is not None and hasattr(self._route_view, "dispose"):
@@ -185,6 +193,32 @@ class AppShell:
         self._workspace = self._results
         await self.navigate(WORKSPACE, force=True)
 
+    def _back_target(self) -> str | None:
+        """Para onde o “voltar” leva: resultados (detalhe aberto da pesquisa), a tela anterior
+        (fila e configurações) ou o início. None quando já está no início."""
+        if self.route == HOME:
+            return None
+        if self.route == WORKSPACE and getattr(self._workspace, "on_back", None) is not None:
+            return "results"
+        if self.route in (QUEUE, SETTINGS):
+            previous = self._previous_route
+            if previous in (QUEUE, SETTINGS) or (previous == WORKSPACE and self._workspace is None):
+                return HOME
+            return previous
+        return HOME
+
+    def back_label(self) -> str:
+        target = self._back_target()
+        return {"results": "Voltar aos resultados", WORKSPACE: "Voltar",
+                HOME: "Voltar ao início"}.get(target, "Voltar")
+
+    async def go_back(self) -> None:
+        target = self._back_target()
+        if target == "results":
+            await self._workspace.on_back()
+        elif target is not None:
+            await self.navigate(target)
+
     async def navigate(self, route: str, force: bool = False) -> None:
         if route == self.route and not force:
             return
@@ -238,13 +272,11 @@ class AppShell:
             self.page.update()
 
     async def _on_key(self, e: ft.KeyboardEvent) -> None:
-        if (e.key == "Escape" and self.route == WORKSPACE
-                and getattr(self._workspace, "on_back", None) is not None):
-            await self._workspace.on_back()
-            return
-        if e.key == "Escape" and self.route in (QUEUE, SETTINGS):
-            back = self._previous_route if self._previous_route not in (QUEUE, SETTINGS) else HOME
-            await self.navigate(back)
+        # Esc volta da fila, das configurações e do detalhe aberto da pesquisa; no restante do
+        # workspace não, para não perder a consulta sem querer (o botão voltar faz isso)
+        if e.key == "Escape" and (self.route in (QUEUE, SETTINGS)
+                                  or self._back_target() == "results"):
+            await self.go_back()
 
     def _on_job(self, job: DownloadJob) -> None:
         queue = self.services.queue

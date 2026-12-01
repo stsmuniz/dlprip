@@ -77,24 +77,11 @@ class VideoDetailView:
             pass
 
     # --- estados -------------------------------------------------------------------
-    def _frame(self, inner: ft.Control) -> ft.Control:
-        """Acrescenta "Voltar aos resultados" quando o detalhe foi aberto a partir da pesquisa."""
-        if self.on_back is None:
-            return inner
-
-        async def back(_e):
-            await self.on_back()
-
-        return ft.Column(
-            [ft.TextButton("Voltar aos resultados", icon=ft.Icons.ARROW_BACK, on_click=back), inner],
-            expand=True, spacing=8,
-        )
-
     def _show_loading(self) -> None:
         p = self._ctx.palette
-        self.control.content = self._frame(centered(
+        self.control.content = centered(
             [ft.ProgressRing(), ft.Text("Consultando informações do vídeo...", color=p.muted)],
-        ))
+        )
 
     def _show_error(self, message: str) -> None:
         p = self._ctx.palette
@@ -102,14 +89,14 @@ class VideoDetailView:
         async def retry(_e):
             await self.load()
 
-        self.control.content = self._frame(centered(
+        self.control.content = centered(
             [
                 ft.Icon(ft.Icons.ERROR_OUTLINE, size=48, color=p.error),
                 ft.Text("Não foi possível abrir este vídeo", size=18, weight=ft.FontWeight.W_600, color=p.text),
                 ft.Text(message, color=p.muted, text_align=ft.TextAlign.CENTER, width=520),
                 ft.OutlinedButton("Tentar novamente", icon=ft.Icons.REFRESH, on_click=retry),
             ],
-        ))
+        )
 
     def _render(self, video: Video) -> None:
         ctx, p = self._ctx, self._ctx.palette
@@ -154,7 +141,7 @@ class VideoDetailView:
             ], spacing=0),
         )
         self._folder = FolderField(
-            ctx, "Pasta de destino", settings.default_output_dir,
+            ctx, "Pasta de destino", ctx.services.default_output_dir(),
             on_change=self._on_folder_change, allow_clear=False,
             helper="Obrigatória. A pasta padrão só pré-preenche esta escolha.",
         )
@@ -176,7 +163,7 @@ class VideoDetailView:
         )
 
         # saída e progresso ficam na coluna da direita, visíveis sem rolagem em janelas comuns
-        self.control.content = self._frame(ft.Column(
+        self.control.content = ft.Column(
             [
                 ft.ResponsiveRow(
                     [
@@ -188,7 +175,7 @@ class VideoDetailView:
                 ),
             ],
             scroll=ft.ScrollMode.AUTO, expand=True,
-        ))
+        )
 
         self._job_panel.set_job(ctx.services.queue.latest_for(video.key))
         self._refresh_download_button()
@@ -215,13 +202,18 @@ class VideoDetailView:
         try:
             await self._ctx.services.check_folder(self._folder.value)
         except FileSystemError as exc:
-            self._folder.show_error(f"Pasta padrão indisponível: {exc.user_message}")
+            self._folder.show_error(f"Pasta indisponível: {exc.user_message} Escolha outra.")
             self._set_folder_ok(False)
         else:
             self._set_folder_ok(True)
 
     def _on_folder_change(self, value: str | None) -> None:
         self._set_folder_ok(bool(value))
+        if value:
+            self._ctx.page.run_task(self._ctx.services.remember_output_dir, value)
+        # o FolderField só redesenha a própria linha; sem isso o botão continuava
+        # desabilitado na tela até outra interação redesenhar a view
+        self._safe_update()
 
     def _set_folder_ok(self, ok: bool) -> None:
         self._folder_ok = ok

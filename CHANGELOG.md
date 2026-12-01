@@ -2,6 +2,18 @@
 
 ## Não lançado
 
+- Botão **voltar** na barra superior fora da tela inicial: do detalhe aberto pela pesquisa volta
+  aos resultados; da fila e das configurações, à tela anterior; do restante, ao início
+  (substitui o “Voltar aos resultados” do detalhe).
+- Novas cores: destaque **#FC0000** (o vermelho do logo) e cinzas neutros, sem tom azulado
+  (escuro: #121212, #1E1E1E, #292929; claro: #F5F5F5, #FFFFFF, #EBEBEB).
+- A pasta de destino vem pré-preenchida com a pasta **Música** do sistema quando não há pasta
+  padrão nas configurações (“Limpar” volta a usá-la).
+- O app **lembra a última pasta escolhida** num download (também depois de fechar e abrir de novo):
+  ordem de pré-preenchimento = última escolhida → pasta padrão → Música, pulando as que não existem
+  mais. Alterar a pasta padrão em Configurações faz ela valer já no próximo download.
+- Corrigido: ao escolher a pasta no detalhe do vídeo, o botão “Baixar áudio” às vezes continuava
+  desabilitado na tela (só a linha da pasta era redesenhada) até outra interação.
 - Novo nome oficial: **DLPRIP** (antes “YouTube Audio Downloader”). Pacote Python `dlprip`,
   comandos `dlprip`, `dlprip-diagnostics` e `dlprip-selftest`, variável `DLPRIP_CONFIG_DIR`,
   pasta de dados `%LOCALAPPDATA%\DLPRIP` (as configurações da pasta anterior são migradas

@@ -89,8 +89,10 @@ def download_with_options(
     def on_folder(value):
         state["folder_ok"] = bool(value)
         refresh()
+        if value:
+            ctx.page.run_task(ctx.services.remember_output_dir, value)
 
-    folder = FolderField(ctx, "Pasta de destino", settings.default_output_dir, on_change=on_folder,
+    folder = FolderField(ctx, "Pasta de destino", ctx.services.default_output_dir(), on_change=on_folder,
                          allow_clear=False, helper="Obrigatória para iniciar o download.")
 
     def toggle(e):
@@ -128,7 +130,7 @@ def download_with_options(
         try:
             await ctx.services.check_folder(folder.value)
         except FileSystemError as exc:
-            folder.show_error(f"Pasta padrão indisponível: {exc.user_message}")
+            folder.show_error(f"Pasta indisponível: {exc.user_message} Escolha outra.")
             folder.control.update()
         else:
             state["folder_ok"] = True

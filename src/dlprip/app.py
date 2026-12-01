@@ -16,6 +16,7 @@ from dlprip.config.defaults import (
     config_dir,
     legacy_config_dir,
     log_dir,
+    system_music_dir,
     temp_dir,
 )
 from dlprip.infrastructure.diagnostics import DependencyDiagnostics
@@ -35,6 +36,7 @@ def build_services() -> AppServices:
         DependencyDiagnostics(),
         gateway_factory=lambda tools, cookies: YtDlpGateway(tools, cookies),
         downloader_factory=lambda tools, cookies: YtDlpAudioDownloader(tools, temp_dir(), cookies=cookies),
+        fallback_output_dir=system_music_dir,
     )
 
 
