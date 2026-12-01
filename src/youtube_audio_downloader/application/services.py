@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Protocol
 
 from youtube_audio_downloader.application.download_queue import AudioDownloader, DownloadQueue
+from youtube_audio_downloader.application.search import SearchSession
 from youtube_audio_downloader.domain.errors import DependencyError
 from youtube_audio_downloader.domain.jobs import DownloadJob
 from youtube_audio_downloader.domain.models import AppSettings, AudioProfile, PreviewSource, Video
@@ -28,6 +29,7 @@ class SettingsRepository(Protocol):
 
 
 class YouTubeGateway(Protocol):
+    def search(self, query: str, limit: int) -> list[Video]: ...
     def get_video(self, url: str) -> Video: ...
     def get_preview_source(self, url: str) -> PreviewSource: ...
 
@@ -84,6 +86,14 @@ class AppServices:
 
     async def save_settings(self, settings: AppSettings) -> AppSettings:
         return await asyncio.to_thread(self.settings.save, settings)
+
+    # --- pesquisa --------------------------------------------------------------------
+    async def search(self, query: str, limit: int) -> list[Video]:
+        await self._ensure_report()
+        return await asyncio.to_thread(self._gateway_factory(self.tools).search, query, limit)
+
+    def new_search(self, query: str) -> SearchSession:
+        return SearchSession(self.search, query, self.settings.current.initial_search_limit)
 
     # --- vídeo -----------------------------------------------------------------------
     async def inspect_video(self, url: str) -> Video:

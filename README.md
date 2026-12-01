@@ -59,12 +59,13 @@ Preferências ficam em `settings.json` no diretório de configuração do usuár
 - `spike_preview.py [URL]` — preview com flet-video
 - `integration_download.py <URL> <pasta>` — fila + downloader real: concluir, cancelar, não sobrescrever
 - `ui_smoke.py <pasta> [URL] [pasta_download]` — percorre as telas (e o fluxo de download) salvando screenshots
+- `ui_smoke_search.py <pasta> "<termos>" [pasta_download]` — pesquisa: grade, carregar mais, preview, detalhe, download pelo cartão
 
 ## Status
 - [x] M0 — validação técnica
 - [x] M1 — esqueleto do app (tema, navegação, configurações, seletor de pasta, diagnóstico)
 - [x] M2 — download individual (detalhe, preview, confirmação, fila, progresso, cancelamento)
-- [ ] M3 — pesquisa e resultados
+- [x] M3 — pesquisa e resultados (grade responsiva, carregar mais, preview e download por cartão)
 - [ ] M4 — playlists e fila
 - [ ] M5 — cookies opcionais
 - [ ] M6 — robustez e distribuição

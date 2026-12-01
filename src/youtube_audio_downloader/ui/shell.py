@@ -9,12 +9,13 @@ from youtube_audio_downloader.config.defaults import APP_NAME
 from youtube_audio_downloader.domain.errors import InvalidInputError
 from youtube_audio_downloader.domain.input import ClassifiedInput, InputKind, classify_input
 from youtube_audio_downloader.domain.jobs import DownloadJob, JobStatus
-from youtube_audio_downloader.domain.models import AppSettings
+from youtube_audio_downloader.domain.models import AppSettings, Video
 from youtube_audio_downloader.ui.components.preview_player import PreviewPlayer
 from youtube_audio_downloader.ui.context import UiContext
 from youtube_audio_downloader.ui.theme import apply_theme, palette_for
 from youtube_audio_downloader.ui.views.home import HomeView, build_input
 from youtube_audio_downloader.ui.views.queue_view import QueueView
+from youtube_audio_downloader.ui.views.search_results import SearchResultsView
 from youtube_audio_downloader.ui.views.settings_view import SettingsView
 from youtube_audio_downloader.ui.views.simple import not_yet_available
 from youtube_audio_downloader.ui.views.video_detail import VideoDetailView
@@ -33,7 +34,8 @@ class AppShell:
         self._previous_route = HOME
         self.query = ""
         self.target: ClassifiedInput | None = None
-        self._workspace = None  # view do workspace atual (detalhe/placeholder)
+        self._workspace = None  # view do workspace atual (detalhe/resultados/placeholder)
+        self._results = None  # resultados de pesquisa mantidos enquanto o detalhe está aberto
         self._route_view = None  # view descartável da rota (fila/configurações)
         self._body = ft.Container(expand=True)
         services.queue.add_listener(self._on_job)
@@ -136,13 +138,37 @@ class AppShell:
             view = VideoDetailView(self.ctx, target, self.player)
             self._workspace = view
             self.page.run_task(view.load)
+        elif target.kind == InputKind.SEARCH:
+            results = SearchResultsView(self.ctx, target.value, self.player, self._open_from_results)
+            self._workspace = self._results = results
+            self.page.run_task(results.load)
         else:
             self._workspace = _Static(not_yet_available(self.ctx, target))
 
     def _dispose_workspace(self) -> None:
-        if self._workspace is not None and hasattr(self._workspace, "dispose"):
-            self._workspace.dispose()
+        """Descarta o workspace atual e a pesquisa guardada (nova consulta ou novo tema)."""
+        for view in {id(v): v for v in (self._workspace, self._results) if v is not None}.values():
+            if hasattr(view, "dispose"):
+                view.dispose()
         self._workspace = None
+        self._results = None
+
+    async def _open_from_results(self, video: Video) -> None:
+        """Abre o detalhe mantendo a lista de resultados para o "voltar"."""
+        await self.player.stop()
+        target = ClassifiedInput(InputKind.VIDEO, video.webpage_url, video_id=video.id,
+                                 is_youtube=str(video.extractor or "").lower().startswith("youtube"))
+        view = VideoDetailView(self.ctx, target, self.player, on_back=self._back_to_results)
+        self._workspace = view
+        self.page.run_task(view.load)
+        await self.navigate(WORKSPACE, force=True)
+
+    async def _back_to_results(self) -> None:
+        await self.player.stop()
+        if self._workspace is not None and self._workspace is not self._results:
+            self._workspace.dispose()
+        self._workspace = self._results
+        await self.navigate(WORKSPACE, force=True)
 
     async def navigate(self, route: str, force: bool = False) -> None:
         if route == self.route and not force:
@@ -197,6 +223,10 @@ class AppShell:
             self.page.update()
 
     async def _on_key(self, e: ft.KeyboardEvent) -> None:
+        if (e.key == "Escape" and self.route == WORKSPACE
+                and getattr(self._workspace, "on_back", None) is not None):
+            await self._workspace.on_back()
+            return
         if e.key == "Escape" and self.route in (QUEUE, SETTINGS):
             back = self._previous_route if self._previous_route not in (QUEUE, SETTINGS) else HOME
             await self.navigate(back)

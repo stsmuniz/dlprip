@@ -30,3 +30,14 @@ def speed(bps: float | None) -> str:
 
 def percent(fraction: float | None) -> str:
     return f"{fraction * 100:.0f}%" if fraction is not None else ""
+
+
+def views(count: int | None) -> str:
+    if count is None:
+        return ""
+    for limit, unit in ((1e9, "bi"), (1e6, "mi"), (1e3, "mil")):
+        if count >= limit:
+            value = count / limit
+            text = f"{value:.0f}" if value >= 10 else _num(value)
+            return f"{text} {unit} visualizações"
+    return f"{count} visualizaç{'ão' if count == 1 else 'ões'}"

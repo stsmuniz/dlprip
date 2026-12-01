@@ -51,28 +51,44 @@ MULTIPLE_ITEMS_MESSAGE = (
 LIVE_MESSAGE = "Transmissões ao vivo em andamento não são suportadas."
 
 
-def video_from_info(info: dict[str, Any], fallback_url: str | None = None) -> Video:
+def pick_thumbnail(info: dict[str, Any], preferred_width: int | None = None) -> str | None:
+    """Maior miniatura por padrão; com `preferred_width`, a menor que atinge essa largura."""
+    thumbs = [t for t in info.get("thumbnails") or [] if t.get("url")]
+    if preferred_width and thumbs:
+        wide_enough = [t for t in thumbs if (t.get("width") or 0) >= preferred_width]
+        if wide_enough:
+            return min(wide_enough, key=lambda t: t.get("width") or 0)["url"]
+    if info.get("thumbnail"):
+        return info["thumbnail"]
+    return thumbs[-1]["url"] if thumbs else None
+
+
+def video_from_info(
+    info: dict[str, Any],
+    fallback_url: str | None = None,
+    thumbnail_width: int | None = None,
+) -> Video:
     vid = str(info.get("id") or "")
-    extractor = info.get("extractor_key") or info.get("extractor")
+    extractor = info.get("extractor_key") or info.get("ie_key") or info.get("extractor")
     is_youtube = str(extractor or "").lower().startswith("youtube")
+    flat_url = info.get("url") if info.get("_type") in ("url", "url_transparent") else None
     url = (
-        info.get("webpage_url") or info.get("original_url") or fallback_url
+        info.get("webpage_url") or info.get("original_url") or flat_url or fallback_url
         or (f"https://www.youtube.com/watch?v={vid}" if vid and is_youtube else "")
     )
-    thumb = info.get("thumbnail")
-    if not thumb:
-        thumbs = [t for t in info.get("thumbnails") or [] if t.get("url")]
-        thumb = thumbs[-1]["url"] if thumbs else None
     duration = info.get("duration")
+    views = info.get("view_count")
     return Video(
         id=vid,
         title=info.get("title") or "(sem título)",
         webpage_url=url,
         channel=info.get("channel") or info.get("uploader") or info.get("artist"),
         duration_seconds=int(duration) if isinstance(duration, (int, float)) else None,
-        thumbnail_url=thumb,
+        thumbnail_url=pick_thumbnail(info, thumbnail_width),
         availability=info.get("availability"),
         extractor=extractor,
+        is_live=bool(info.get("is_live") or info.get("live_status") == "is_live"),
+        view_count=int(views) if isinstance(views, (int, float)) else None,
     )
 
 
@@ -191,6 +207,15 @@ class YtDlpGateway:
         if info.get("_type") in ("url", "url_transparent"):  # entrada "flat" de coleção
             info = ensure_single_media(self._extract(info.get("url") or info.get("webpage_url") or url))
         return video_from_info(info, fallback_url=url)
+
+    def search(self, query: str, limit: int) -> list[Video]:
+        """Pesquisa no YouTube em modo flat (só os campos dos cartões, §10.1)."""
+        terms = " ".join(query.split())
+        if not terms:
+            raise InvalidInputError("Digite termos de pesquisa.")
+        info = self._extract(f"ytsearch{int(limit)}:{terms}", {"extract_flat": True, "noplaylist": False})
+        entries = [e for e in info.get("entries") or [] if e and e.get("id")]
+        return [video_from_info(e, thumbnail_width=360) for e in entries]
 
     def get_preview_source(self, url: str) -> PreviewSource:
         info = ensure_single_media(self._extract(url, {"format": PREVIEW_FORMAT}))

@@ -107,6 +107,8 @@ class Video:
     thumbnail_url: str | None = None
     availability: str | None = None
     extractor: str | None = None  # ex.: "Youtube", "Vimeo", "Soundcloud", "Generic"
+    is_live: bool = False
+    view_count: int | None = None
 
     @property
     def key(self) -> str:

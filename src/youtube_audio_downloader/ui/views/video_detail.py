@@ -1,6 +1,7 @@
 """Detalhe do vídeo: metadados, preview, saída e progresso (§8.2, RF-003/004/010/012)."""
 
 import logging
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import flet as ft
@@ -29,8 +30,10 @@ def source_label(extractor: str | None) -> str:
 
 
 class VideoDetailView:
-    def __init__(self, ctx: UiContext, target: ClassifiedInput, player: PreviewPlayer):
+    def __init__(self, ctx: UiContext, target: ClassifiedInput, player: PreviewPlayer,
+                 on_back: Callable[[], Awaitable[None]] | None = None):
         self._ctx = ctx
+        self.on_back = on_back
         self._target = target
         self._player = player
         self._video: Video | None = None
@@ -66,13 +69,26 @@ class VideoDetailView:
             pass
 
     # --- estados -------------------------------------------------------------------
+    def _frame(self, inner: ft.Control) -> ft.Control:
+        """Acrescenta "Voltar aos resultados" quando o detalhe foi aberto a partir da pesquisa."""
+        if self.on_back is None:
+            return inner
+
+        async def back(_e):
+            await self.on_back()
+
+        return ft.Column(
+            [ft.TextButton("Voltar aos resultados", icon=ft.Icons.ARROW_BACK, on_click=back), inner],
+            expand=True, spacing=8,
+        )
+
     def _show_loading(self) -> None:
         p = self._ctx.palette
-        self.control.content = ft.Column(
+        self.control.content = self._frame(ft.Column(
             [ft.ProgressRing(), ft.Text("Consultando informações do vídeo...", color=p.muted)],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             alignment=ft.MainAxisAlignment.CENTER, expand=True,
-        )
+        ))
 
     def _show_error(self, message: str) -> None:
         p = self._ctx.palette
@@ -80,7 +96,7 @@ class VideoDetailView:
         async def retry(_e):
             await self.load()
 
-        self.control.content = ft.Column(
+        self.control.content = self._frame(ft.Column(
             [
                 ft.Icon(ft.Icons.ERROR_OUTLINE, size=48, color=p.error),
                 ft.Text("Não foi possível abrir este vídeo", size=18, weight=ft.FontWeight.W_600, color=p.text),
@@ -89,7 +105,7 @@ class VideoDetailView:
             ],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             alignment=ft.MainAxisAlignment.CENTER, expand=True, spacing=10,
-        )
+        ))
 
     def _render(self, video: Video) -> None:
         ctx, p = self._ctx, self._ctx.palette
@@ -150,7 +166,7 @@ class VideoDetailView:
         )
 
         # saída e progresso ficam na coluna da direita, visíveis sem rolagem em janelas comuns
-        self.control.content = ft.Column(
+        self.control.content = self._frame(ft.Column(
             [
                 ft.ResponsiveRow(
                     [
@@ -162,7 +178,7 @@ class VideoDetailView:
                 ),
             ],
             scroll=ft.ScrollMode.AUTO, expand=True,
-        )
+        ))
 
         self._job_panel.set_job(ctx.services.queue.latest_for(video.key))
         self._refresh_download_button()
