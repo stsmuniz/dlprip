@@ -9,6 +9,18 @@ $name = "DLPRIP"
 $dist = Join-Path $root "dist"
 Write-Host "Versão $version"
 
+# terminais abertos antes de instalar o uv herdam um PATH antigo: relê o PATH do registro
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    $env:Path = @(
+        [Environment]::GetEnvironmentVariable("Path", "User"),
+        [Environment]::GetEnvironmentVariable("Path", "Machine"),
+        $env:Path
+    ) -join ";"
+}
+if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+    throw "uv não encontrado. Instale-o (veja o README) e abra um terminal novo."
+}
+
 uv sync --group dev
 # FFmpeg/ffprobe (LGPL) e Deno vão junto do executável: o usuário não instala nada
 uv run python scripts\baixar_ferramentas.py
