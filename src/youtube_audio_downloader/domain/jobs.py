@@ -80,6 +80,7 @@ class DownloadJob:
     error: str | None = None
     output_path: Path | None = None
     created_at: datetime = field(default_factory=datetime.now)
+    batch_id: str | None = None
 
     @property
     def is_terminal(self) -> bool:
@@ -108,3 +109,62 @@ class DownloadJob:
         self.speed_bps = event.speed_bps
         self.eta_seconds = event.eta_seconds
         self.phase_detail = event.detail
+
+
+@dataclass
+class DownloadBatch:
+    """Lote de jobs criado a partir de uma seleção de playlist (§12.2)."""
+
+    title: str
+    output_dir: Path
+    profile: AudioProfile
+    job_ids: list[str] = field(default_factory=list)
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    created_at: datetime = field(default_factory=datetime.now)
+
+
+@dataclass(frozen=True, slots=True)
+class BatchProgress:
+    """Progresso agregado (§12.3): itens finalizados + fração do item em transferência.
+
+    A fração do item atual só entra durante DOWNLOADING; nas demais fases a UI mostra a fase
+    em texto, sem misturar percentuais de transferência e de pós-processamento.
+    """
+
+    total: int
+    completed: int
+    failed: int
+    cancelled: int
+    pending: int
+    active: DownloadJob | None
+
+    @property
+    def finished(self) -> int:
+        return self.completed + self.failed + self.cancelled
+
+    @property
+    def is_done(self) -> bool:
+        return self.total > 0 and self.finished == self.total
+
+    @property
+    def fraction(self) -> float:
+        if self.total == 0:
+            return 0.0
+        partial = 0.0
+        if self.active and self.active.status == JobStatus.DOWNLOADING and self.active.progress:
+            partial = self.active.progress
+        return min((self.finished + partial) / self.total, 1.0)
+
+
+def batch_progress(jobs: list[DownloadJob]) -> BatchProgress:
+    count = lambda st: sum(1 for j in jobs if j.status == st)  # noqa: E731
+    active = next((j for j in jobs if j.status in (JobStatus.INSPECTING, JobStatus.DOWNLOADING,
+                                                     JobStatus.POSTPROCESSING)), None)
+    return BatchProgress(
+        total=len(jobs),
+        completed=count(JobStatus.COMPLETED),
+        failed=count(JobStatus.FAILED),
+        cancelled=count(JobStatus.CANCELLED),
+        pending=count(JobStatus.PENDING),
+        active=active,
+    )

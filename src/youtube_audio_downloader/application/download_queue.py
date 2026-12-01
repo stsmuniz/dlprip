@@ -11,7 +11,13 @@ from pathlib import Path
 from typing import Protocol
 
 from youtube_audio_downloader.domain.errors import AppError, JobCancelledError
-from youtube_audio_downloader.domain.jobs import CancelToken, DownloadJob, JobStatus, ProgressEvent
+from youtube_audio_downloader.domain.jobs import (
+    CancelToken,
+    DownloadBatch,
+    DownloadJob,
+    JobStatus,
+    ProgressEvent,
+)
 from youtube_audio_downloader.domain.models import AudioProfile, Video
 
 log = logging.getLogger("yad.queue")
@@ -29,6 +35,7 @@ class DownloadQueue:
     def __init__(self, downloader_factory: Callable[[], AudioDownloader]):
         self._factory = downloader_factory
         self.jobs: list[DownloadJob] = []
+        self.batches: dict[str, DownloadBatch] = {}
         self._tokens: dict[str, CancelToken] = {}
         self._listeners: list[JobListener] = []
         self._worker: asyncio.Task | None = None
@@ -58,9 +65,10 @@ class DownloadQueue:
         return next((j for j in reversed(self.jobs) if j.video.key == video_key), None)
 
     # --- comandos (sempre chamados no event loop) ----------------------------------
-    def enqueue(self, video: Video, output_dir: Path, profile: AudioProfile) -> DownloadJob:
+    def enqueue(self, video: Video, output_dir: Path, profile: AudioProfile,
+                batch_id: str | None = None) -> DownloadJob:
         self._loop = asyncio.get_running_loop()
-        job = DownloadJob(video=video, output_dir=output_dir, profile=profile)
+        job = DownloadJob(video=video, output_dir=output_dir, profile=profile, batch_id=batch_id)
         self.jobs.append(job)
         self._tokens[job.id] = CancelToken()
         log.info("job %s enfileirado (vídeo %s, perfil %s)", job.id, video.id, profile.id)
@@ -69,11 +77,38 @@ class DownloadQueue:
             self._worker = self._loop.create_task(self._run())
         return job
 
+    def enqueue_batch(self, title: str, videos: list[Video], output_dir: Path,
+                      profile: AudioProfile) -> DownloadBatch:
+        """Um job independente por vídeo, todos ligados ao mesmo lote (§12.2)."""
+        batch = DownloadBatch(title=title, output_dir=output_dir, profile=profile)
+        self.batches[batch.id] = batch
+        for video in videos:
+            job = self.enqueue(video, output_dir, profile, batch_id=batch.id)
+            batch.job_ids.append(job.id)
+        log.info("lote %s enfileirado com %d itens", batch.id, len(batch.job_ids))
+        return batch
+
+    def batch_jobs(self, batch_id: str) -> list[DownloadJob]:
+        batch = self.batches.get(batch_id)
+        if batch is None:
+            return []
+        by_id = {j.id: j for j in self.jobs}
+        return [by_id[jid] for jid in batch.job_ids if jid in by_id]
+
+    def cancel_batch(self, batch_id: str) -> None:
+        """Cancela pendentes e o item em execução; concluídos são mantidos."""
+        for job in self.batch_jobs(batch_id):
+            self.cancel(job.id)
+
     def retry(self, job_id: str) -> DownloadJob | None:
         old = self.get(job_id)
         if old is None or old.status not in (JobStatus.FAILED, JobStatus.CANCELLED):
             return None
-        return self.enqueue(old.video, old.output_dir, old.profile)
+        job = self.enqueue(old.video, old.output_dir, old.profile, batch_id=old.batch_id)
+        if old.batch_id in self.batches:  # o novo job substitui o antigo no lote
+            ids = self.batches[old.batch_id].job_ids
+            ids[ids.index(old.id)] = job.id
+        return job
 
     def cancel(self, job_id: str) -> None:
         job = self.get(job_id)

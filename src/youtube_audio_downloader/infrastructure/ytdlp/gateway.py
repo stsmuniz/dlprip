@@ -18,10 +18,11 @@ from youtube_audio_downloader.domain.errors import (
     ContentUnavailableError,
     DependencyError,
     InvalidInputError,
+    MultipleItemsError,
     NetworkError,
     PreviewError,
 )
-from youtube_audio_downloader.domain.models import PreviewSource, Video
+from youtube_audio_downloader.domain.models import Playlist, PreviewSource, Video
 from youtube_audio_downloader.infrastructure.logging_setup import redact
 from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths, base_options
 
@@ -44,10 +45,8 @@ PREVIEW_NOT_READY_MESSAGE = (
 )
 
 
-MULTIPLE_ITEMS_MESSAGE = (
-    "Este link contém vários itens (playlist ou coleção). "
-    "O download em lote será implementado no milestone M4."
-)
+PLAYLIST_LIMIT = 500  # §22: playlists grandes — listagem limitada
+MULTIPLE_ITEMS_MESSAGE = "Este link contém vários itens (playlist ou coleção)."
 LIVE_MESSAGE = "Transmissões ao vivo em andamento não são suportadas."
 
 
@@ -97,7 +96,7 @@ def ensure_single_media(info: dict[str, Any]) -> dict[str, Any]:
     if info.get("_type") in ("playlist", "multi_video") or info.get("entries") is not None:
         entries = [e for e in info.get("entries") or [] if e]
         if len(entries) != 1:
-            raise InvalidInputError(MULTIPLE_ITEMS_MESSAGE)
+            raise MultipleItemsError(MULTIPLE_ITEMS_MESSAGE)
         info = entries[0]
     if info.get("is_live") or info.get("live_status") == "is_live":
         raise InvalidInputError(LIVE_MESSAGE)
@@ -216,6 +215,31 @@ class YtDlpGateway:
         info = self._extract(f"ytsearch{int(limit)}:{terms}", {"extract_flat": True, "noplaylist": False})
         entries = [e for e in info.get("entries") or [] if e and e.get("id")]
         return [video_from_info(e, thumbnail_width=360) for e in entries]
+
+    def get_playlist(self, url: str, limit: int = PLAYLIST_LIMIT) -> Playlist:
+        """Listagem leve (flat) da coleção; itens indisponíveis são mantidos e sinalizados."""
+        info = self._extract(url, {"noplaylist": False, "extract_flat": "in_playlist",
+                                   "playlistend": limit})
+        if info.get("_type") not in ("playlist", "multi_video") and info.get("entries") is None:
+            raise InvalidInputError("Este link não é uma playlist ou coleção.")
+        raw = list(info.get("entries") or [])
+        entries = tuple(
+            video_from_info(e, thumbnail_width=160) if e
+            else Video(id=f"indisponivel-{i}", title="(item indisponível)", webpage_url="",
+                       availability="unavailable")
+            for i, e in enumerate(raw)
+        )
+        count = info.get("playlist_count")
+        return Playlist(
+            id=str(info.get("id") or ""),
+            title=info.get("title") or "(playlist sem título)",
+            webpage_url=info.get("webpage_url") or url,
+            entries=entries,
+            entry_count=int(count) if isinstance(count, int) else None,
+            channel=info.get("channel") or info.get("uploader"),
+            thumbnail_url=pick_thumbnail(info, 320),
+            truncated=len(raw) >= limit and (count is None or count > len(raw)),
+        )
 
     def get_preview_source(self, url: str) -> PreviewSource:
         info = ensure_single_media(self._extract(url, {"format": PREVIEW_FORMAT}))

@@ -9,9 +9,16 @@ from typing import Protocol
 
 from youtube_audio_downloader.application.download_queue import AudioDownloader, DownloadQueue
 from youtube_audio_downloader.application.search import SearchSession
-from youtube_audio_downloader.domain.errors import DependencyError
-from youtube_audio_downloader.domain.jobs import DownloadJob
-from youtube_audio_downloader.domain.models import AppSettings, AudioProfile, PreviewSource, Video
+from youtube_audio_downloader.domain.errors import DependencyError, InvalidInputError
+from youtube_audio_downloader.domain.jobs import DownloadBatch, DownloadJob
+from youtube_audio_downloader.domain.models import (
+    AppSettings,
+    AudioProfile,
+    Playlist,
+    PreviewSource,
+    Video,
+    unavailable_reason,
+)
 from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics, DependencyReport
 from youtube_audio_downloader.infrastructure.filesystem import (
     FolderCheck,
@@ -31,6 +38,7 @@ class SettingsRepository(Protocol):
 class YouTubeGateway(Protocol):
     def search(self, query: str, limit: int) -> list[Video]: ...
     def get_video(self, url: str) -> Video: ...
+    def get_playlist(self, url: str) -> Playlist: ...
     def get_preview_source(self, url: str) -> PreviewSource: ...
 
 
@@ -105,15 +113,37 @@ class AppServices:
         await self._ensure_report()
         return await asyncio.to_thread(self._gateway_factory(self.tools).get_preview_source, url)
 
-    async def start_download(self, video: Video, output_dir: str | Path, profile: AudioProfile) -> DownloadJob:
+    async def _preflight(self, output_dir: str | Path) -> Path:
         report = await self.run_diagnostics()
         missing = [i.name for i in report.items if i.required and not i.available]
         if missing:
             raise DependencyError(
                 "Dependências ausentes: " + ", ".join(missing) + ". Abra o diagnóstico nas configurações."
             )
-        check = await self.check_folder(output_dir)  # revalida: a pasta pode ter mudado
-        return self.queue.enqueue(video, check.path, profile)
+        return (await self.check_folder(output_dir)).path  # revalida: a pasta pode ter mudado
+
+    async def start_download(self, video: Video, output_dir: str | Path, profile: AudioProfile) -> DownloadJob:
+        return self.queue.enqueue(video, await self._preflight(output_dir), profile)
+
+    # --- playlist ------------------------------------------------------------------
+    async def get_playlist(self, url: str) -> Playlist:
+        await self._ensure_report()
+        return await asyncio.to_thread(self._gateway_factory(self.tools).get_playlist, url)
+
+    async def start_batch(self, title: str, videos: list[Video], output_dir: str | Path,
+                          profile: AudioProfile) -> DownloadBatch:
+        """Uma pasta por lote; ignora indisponíveis e repetidos (mesmo vídeo duas vezes)."""
+        folder = await self._preflight(output_dir)
+        seen: set[str] = set()
+        selected = []
+        for video in videos:
+            if unavailable_reason(video) or video.key in seen:
+                continue
+            seen.add(video.key)
+            selected.append(video)
+        if not selected:
+            raise InvalidInputError("Nenhum item disponível foi selecionado.")
+        return self.queue.enqueue_batch(title, selected, folder, profile)
 
     async def open_folder(self, path: Path) -> None:
         await asyncio.to_thread(open_in_file_manager, path)

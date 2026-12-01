@@ -60,12 +60,13 @@ Preferências ficam em `settings.json` no diretório de configuração do usuár
 - `integration_download.py <URL> <pasta>` — fila + downloader real: concluir, cancelar, não sobrescrever
 - `ui_smoke.py <pasta> [URL] [pasta_download]` — percorre as telas (e o fluxo de download) salvando screenshots
 - `ui_smoke_search.py <pasta> "<termos>" [pasta_download]` — pesquisa: grade, carregar mais, preview, detalhe, download pelo cartão
+- `ui_smoke_playlist.py <pasta> <URL_playlist> <pasta_download> [URL_video_com_list]` — playlist: seleção, lote, progresso agregado, cancelamento
 
 ## Status
 - [x] M0 — validação técnica
 - [x] M1 — esqueleto do app (tema, navegação, configurações, seletor de pasta, diagnóstico)
 - [x] M2 — download individual (detalhe, preview, confirmação, fila, progresso, cancelamento)
 - [x] M3 — pesquisa e resultados (grade responsiva, carregar mais, preview e download por cartão)
-- [ ] M4 — playlists e fila
+- [x] M4 — playlists e fila (seleção, lotes, progresso agregado, cancelamento, itens indisponíveis)
 - [ ] M5 — cookies opcionais
 - [ ] M6 — robustez e distribuição

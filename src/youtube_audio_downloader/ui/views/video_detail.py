@@ -6,8 +6,8 @@ from pathlib import Path
 
 import flet as ft
 
-from youtube_audio_downloader.domain.errors import AppError, FileSystemError
-from youtube_audio_downloader.domain.input import ClassifiedInput
+from youtube_audio_downloader.domain.errors import AppError, FileSystemError, MultipleItemsError
+from youtube_audio_downloader.domain.input import ClassifiedInput, playlist_url
 from youtube_audio_downloader.domain.jobs import DownloadJob
 from youtube_audio_downloader.domain.models import PROFILES, Video
 from youtube_audio_downloader.ui import format as fmt
@@ -31,9 +31,11 @@ def source_label(extractor: str | None) -> str:
 
 class VideoDetailView:
     def __init__(self, ctx: UiContext, target: ClassifiedInput, player: PreviewPlayer,
-                 on_back: Callable[[], Awaitable[None]] | None = None):
+                 on_back: Callable[[], Awaitable[None]] | None = None,
+                 on_open_playlist: Callable[[str], Awaitable[None]] | None = None):
         self._ctx = ctx
         self.on_back = on_back
+        self._on_open_playlist = on_open_playlist
         self._target = target
         self._player = player
         self._video: Video | None = None
@@ -48,6 +50,11 @@ class VideoDetailView:
         self._safe_update()
         try:
             video = await self._ctx.services.inspect_video(self._target.value)
+        except MultipleItemsError:
+            if self._on_open_playlist is not None:  # coleção em outro site: abre como playlist
+                await self._on_open_playlist(self._target.value)
+                return
+            self._show_error(MultipleItemsError.default_message)
         except AppError as exc:
             log.info("metadados indisponíveis: %s", type(exc).__name__)
             self._show_error(exc.user_message)
@@ -131,9 +138,15 @@ class VideoDetailView:
                     ft.Text(video.webpage_url, size=12, color=p.muted, selectable=True, expand=True)]),
         ]
         if self._target.playlist_id:
-            meta.append(ft.Text(
-                "Este link também faz parte de uma playlist. Aqui será baixado só este vídeo.",
-                size=12, color=p.warning))
+            async def open_playlist(_e):
+                await self._on_open_playlist(playlist_url(self._target.playlist_id))
+
+            meta.append(ft.Row([
+                ft.Text("Este link também faz parte de uma playlist. Aqui será baixado só este vídeo.",
+                        size=12, color=p.warning, expand=True),
+                ft.TextButton("Abrir a playlist", icon=ft.Icons.PLAYLIST_PLAY, on_click=open_playlist,
+                              visible=self._on_open_playlist is not None),
+            ]))
 
         # saída
         self._profile = ft.RadioGroup(

@@ -125,3 +125,47 @@ class PreviewSource:
     media_url: str = field(repr=False)
     headers: dict[str, str] = field(default_factory=dict, repr=False)
     expires_at: datetime | None = None
+
+
+# --- disponibilidade e playlists (RF-008, T-04) ---------------------------------------
+
+UNAVAILABLE_AVAILABILITY = {
+    "private": "privado",
+    "premium_only": "exclusivo Premium",
+    "subscriber_only": "só para membros",
+    "needs_auth": "requer login",
+    "unavailable": "indisponível",
+}
+PLACEHOLDER_TITLES = {"[private video]": "privado", "[deleted video]": "removido"}
+
+
+def unavailable_reason(video: Video) -> str | None:
+    """Motivo legível para um item não poder ser baixado; None se estiver disponível."""
+    if video.is_live:
+        return "ao vivo"
+    if reason := UNAVAILABLE_AVAILABILITY.get(video.availability or ""):
+        return reason
+    return PLACEHOLDER_TITLES.get(video.title.strip().lower())
+
+
+@dataclass(frozen=True, slots=True)
+class Playlist:
+    id: str
+    title: str
+    webpage_url: str
+    entries: tuple[Video, ...] = ()
+    entry_count: int | None = None  # informado pela origem; pode não ser exato (§18)
+    channel: str | None = None
+    thumbnail_url: str | None = None
+    truncated: bool = False  # listagem limitada para playlists grandes
+
+    @property
+    def unavailable_count(self) -> int:
+        return sum(1 for v in self.entries if unavailable_reason(v))
+
+    @property
+    def hidden_count(self) -> int:
+        """Itens que a origem conta mas não lista (ex.: vídeos indisponíveis ocultos)."""
+        if self.truncated or self.entry_count is None:
+            return 0
+        return max(self.entry_count - len(self.entries), 0)

@@ -63,10 +63,11 @@ def confirm_download(
 
 def download_with_options(
     ctx: UiContext,
-    video: Video,
+    heading: str,
     on_confirm: Callable[[AudioProfile, str], Awaitable[None]],
+    title: str = "Baixar áudio",
 ) -> None:
-    """Download rápido a partir de um cartão: formato, pasta (obrigatória) e autorização."""
+    """Download com formato, pasta (obrigatória; uma por lote) e autorização (§5, §8.3)."""
     p = ctx.palette
     settings = ctx.services.settings.current
     state = {"folder_ok": False, "authorized": False}
@@ -106,10 +107,10 @@ def download_with_options(
     confirm_btn.on_click = confirm
     ctx.page.show_dialog(ft.AlertDialog(
         modal=True,
-        title=ft.Text("Baixar áudio"),
+        title=ft.Text(title),
         content=ft.Column(
             [
-                ft.Text(video.title, color=p.text, weight=ft.FontWeight.W_600, max_lines=2,
+                ft.Text(heading, color=p.text, weight=ft.FontWeight.W_600, max_lines=2,
                         overflow=ft.TextOverflow.ELLIPSIS),
                 profile,
                 folder.control,

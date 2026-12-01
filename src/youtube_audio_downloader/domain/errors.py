@@ -17,6 +17,12 @@ class InvalidInputError(AppError):
     default_message = "Entrada inválida. Verifique a URL ou os termos digitados."
 
 
+class MultipleItemsError(InvalidInputError):
+    """O link aponta para uma coleção (playlist/álbum), não para um item único."""
+
+    default_message = "Este link contém vários itens (playlist ou coleção)."
+
+
 class ContentUnavailableError(AppError):
     default_message = "O conteúdo está indisponível (removido, privado ou bloqueado)."
 

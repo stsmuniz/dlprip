@@ -151,7 +151,7 @@ class SearchResultsView:
             else:
                 self._ctx.toast(f"Adicionado à fila: {video.title}")
 
-        download_with_options(self._ctx, video, start)
+        download_with_options(self._ctx, video.title, start)
 
     def _on_job(self, job: DownloadJob) -> None:
         card = self._cards.get(job.video.key)

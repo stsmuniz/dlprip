@@ -8,16 +8,16 @@ from youtube_audio_downloader.application.services import AppServices
 from youtube_audio_downloader.config.defaults import APP_NAME
 from youtube_audio_downloader.domain.errors import InvalidInputError
 from youtube_audio_downloader.domain.input import ClassifiedInput, InputKind, classify_input
-from youtube_audio_downloader.domain.jobs import DownloadJob, JobStatus
+from youtube_audio_downloader.domain.jobs import DownloadJob, JobStatus, batch_progress
 from youtube_audio_downloader.domain.models import AppSettings, Video
 from youtube_audio_downloader.ui.components.preview_player import PreviewPlayer
 from youtube_audio_downloader.ui.context import UiContext
 from youtube_audio_downloader.ui.theme import apply_theme, palette_for
 from youtube_audio_downloader.ui.views.home import HomeView, build_input
+from youtube_audio_downloader.ui.views.playlist_view import PlaylistView
 from youtube_audio_downloader.ui.views.queue_view import QueueView
 from youtube_audio_downloader.ui.views.search_results import SearchResultsView
 from youtube_audio_downloader.ui.views.settings_view import SettingsView
-from youtube_audio_downloader.ui.views.simple import not_yet_available
 from youtube_audio_downloader.ui.views.video_detail import VideoDetailView
 
 log = logging.getLogger("yad.ui")
@@ -135,15 +135,17 @@ class AppShell:
     def _create_workspace(self, target: ClassifiedInput) -> None:
         self._dispose_workspace()
         if target.kind == InputKind.VIDEO:
-            view = VideoDetailView(self.ctx, target, self.player)
+            view = VideoDetailView(self.ctx, target, self.player, on_open_playlist=self._open_as_playlist)
             self._workspace = view
             self.page.run_task(view.load)
+        elif target.kind == InputKind.PLAYLIST:
+            playlist = PlaylistView(self.ctx, target.value, self.player, self._show_queue)
+            self._workspace = playlist
+            self.page.run_task(playlist.load)
         elif target.kind == InputKind.SEARCH:
             results = SearchResultsView(self.ctx, target.value, self.player, self._open_from_results)
             self._workspace = self._results = results
             self.page.run_task(results.load)
-        else:
-            self._workspace = _Static(not_yet_available(self.ctx, target))
 
     def _dispose_workspace(self) -> None:
         """Descarta o workspace atual e a pesquisa guardada (nova consulta ou novo tema)."""
@@ -162,6 +164,18 @@ class AppShell:
         self._workspace = view
         self.page.run_task(view.load)
         await self.navigate(WORKSPACE, force=True)
+
+    async def _open_as_playlist(self, url: str) -> None:
+        """Link de vídeo que na verdade é uma coleção, ou "Abrir a playlist" no detalhe."""
+        await self.player.stop()
+        self._dispose_workspace()
+        view = PlaylistView(self.ctx, url, self.player, self._show_queue)
+        self._workspace = view
+        self.page.run_task(view.load)
+        await self.navigate(WORKSPACE, force=True)
+
+    async def _show_queue(self) -> None:
+        await self.navigate(QUEUE)
 
     async def _back_to_results(self) -> None:
         await self.player.stop()
@@ -232,7 +246,19 @@ class AppShell:
             await self.navigate(back)
 
     def _on_job(self, job: DownloadJob) -> None:
-        if job.status in (JobStatus.COMPLETED, JobStatus.FAILED):
+        queue = self.services.queue
+        if job.batch_id and job.is_terminal:  # lote: um aviso só, ao terminar
+            prog = batch_progress(queue.batch_jobs(job.batch_id))
+            if prog.is_done:
+                batch = queue.batches[job.batch_id]
+                if prog.cancelled == prog.total:
+                    self.ctx.toast(f"Lote “{batch.title}” cancelado.")
+                else:
+                    msg = f"Lote “{batch.title}” finalizado: {prog.completed} de {prog.total} concluídos"
+                    if prog.failed:
+                        msg += f", {prog.failed} com falha"
+                    self.ctx.toast(msg, error=prog.completed == 0 and prog.failed > 0)
+        elif job.status in (JobStatus.COMPLETED, JobStatus.FAILED):
             msg = (f"Concluído: {job.video.title}" if job.status == JobStatus.COMPLETED
                    else f"Falhou: {job.video.title}")
             self.ctx.toast(msg, error=job.status == JobStatus.FAILED)
@@ -255,8 +281,3 @@ class AppShell:
         if self.route == HOME:
             self.home.show_missing_dependencies(missing)
         self.page.update()
-
-
-class _Static:
-    def __init__(self, control: ft.Control):
-        self.control = control
