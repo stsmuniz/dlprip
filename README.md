@@ -14,6 +14,7 @@ mídia), playlists e pesquisa por termos (os resultados da pesquisa vêm do YouT
 transmissões ao vivo não são suportados. Especificação completa em
 `especificacao_youtube_audio_downloader.docx`.
 
+- **[Página do projeto e download](https://stsmuniz.github.io/dlprip/)**
 - [Solução de problemas](docs/SOLUCAO_DE_PROBLEMAS.md)
 - [Checklist para revisão legal](docs/REVISAO_LEGAL.md) · [Licenças de terceiros](docs/LICENCAS_TERCEIROS.md)
 - [Histórico de versões](CHANGELOG.md)
@@ -135,6 +136,11 @@ regenere os derivados com `uv run python scripts/gerar_logos.py`:
 - `ui_smoke_playlist.py <pasta> <URL_playlist> <pasta_download> [URL_video_com_list]` — playlist: seleção, lote, progresso agregado, cancelamento
 - `ui_smoke_cookies.py <pasta>` — autenticação opcional com cookies.txt falso (não lê cookies reais)
 - `ui_smoke_folder.py <pasta> [pasta_escolhida]` — escolher a pasta no detalhe libera o “Baixar áudio” na tela (vídeo falso, sem rede)
+
+### Página do projeto (`site/`)
+Landing page estática publicada no GitHub Pages pelo workflow `.github/workflows/pages.yml` a cada
+push em `site/`. Para ver localmente: `python -m http.server -d site 8000`. As capturas de tela em
+`site/assets/img/` vêm do app rodando com conteúdo livre (filmes abertos da Blender, CC BY).
 
 ## Licença
 O DLPRIP é software livre sob a [licença MIT](LICENSE). Os componentes de terceiros têm

@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DLPRIP — salve o áudio de vídeos no seu computador</title>
+  <meta name="description" content="DLPRIP é um aplicativo gratuito para Windows que pesquisa, pré-visualiza e salva em MP3 o áudio de vídeos do YouTube e de outros sites, quando você tem autorização para baixar.">
+  <meta name="theme-color" content="#121212">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DLPRIP — salve o áudio de vídeos no seu computador">
+  <meta property="og:description" content="Cole um link ou pesquise, ouça o preview e salve o áudio em MP3. Gratuito, sem instalação, software livre (MIT).">
+  <meta property="og:url" content="https://stsmuniz.github.io/dlprip/">
+  <meta property="og:image" content="https://stsmuniz.github.io/dlprip/assets/img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#" aria-label="DLPRIP, início da página">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/img/logo-dark.png">
+          <img src="assets/img/logo-light.png" alt="" width="32" height="32">
+        </picture>
+        <span>DLPRIP</span>
+      </a>
+      <nav class="nav" aria-label="Seções">
+        <a href="#como-usar">Como usar</a>
+        <a href="#exemplos">Exemplos</a>
+        <a href="#instalar">Instalar</a>
+        <a href="#licenca">Licença</a>
+        <a class="nav-gh" href="https://github.com/stsmuniz/dlprip" aria-label="Projeto no GitHub">
+          <svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- Abertura -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <p class="eyebrow">Gratuito · Windows 10 e 11 · Software livre</p>
+          <h1>Salve o áudio dos vídeos que você pode baixar.</h1>
+          <p class="lead">
+            Cole o link de um vídeo ou pesquise pelo nome, ouça um trecho e salve o áudio em
+            <strong>MP3</strong> no seu computador. Funciona com o YouTube e com centenas de outros sites.
+          </p>
+          <div class="cta">
+            <a class="btn btn-primary" id="download-btn"
+               href="https://github.com/stsmuniz/dlprip/releases/download/v1.0.0rc1/DLPRIP-1.0.0rc1-windows-x64.zip">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zm14-9h-4V3H9v8H5l7 7 7-7z"/></svg>
+              Baixar para Windows
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/stsmuniz/dlprip">Ver o código no GitHub</a>
+          </div>
+          <p class="meta" id="download-meta">Versão 1.0.0rc1 (release candidata) · arquivo .zip de 182 MB · não precisa instalar</p>
+        </div>
+        <figure class="window hero-shot">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <button class="zoom" type="button" data-full="assets/img/baixando.webp">
+            <img src="assets/img/baixando.webp" width="1264" height="761"
+                 alt="DLPRIP com o curta Big Buck Bunny aberto: miniatura, informações do vídeo e o download do áudio em MP3 320 kbps em andamento, em 27%.">
+          </button>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Recursos -->
+    <section class="section features-section" aria-labelledby="recursos-titulo">
+      <div class="wrap">
+        <h2 id="recursos-titulo" class="sr-only">Recursos</h2>
+        <ul class="features">
+          <li>
+            <h3>Link ou pesquisa</h3>
+            <p>Cole o endereço de um vídeo ou de uma playlist, ou digite o que procura. A pesquisa mostra os resultados do YouTube.</p>
+          </li>
+          <li>
+            <h3>Ouça antes de baixar</h3>
+            <p>O preview toca dentro do app. Confira título, canal e duração antes de salvar.</p>
+          </li>
+          <li>
+            <h3>MP3 de boa qualidade</h3>
+            <p>Escolha entre MP3 320 kbps e MP3 VBR alta. O arquivo é verificado antes de ser entregue na pasta.</p>
+          </li>
+          <li>
+            <h3>Playlists inteiras</h3>
+            <p>Marque os itens que quer e baixe todos de uma vez, com o progresso do lote na fila.</p>
+          </li>
+          <li>
+            <h3>Nada para instalar</h3>
+            <p>O FFmpeg e o Deno, que o app usa para converter o áudio, já vêm junto. É só extrair e abrir.</p>
+          </li>
+          <li>
+            <h3>Privado</h3>
+            <p>Sem conta, sem anúncios e sem envio de dados ao desenvolvedor. Tudo fica no seu computador.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Como usar -->
+    <section class="section alt" id="como-usar" aria-labelledby="como-usar-titulo">
+      <div class="wrap">
+        <h2 id="como-usar-titulo">Como usar</h2>
+        <p class="section-lead">Quatro passos, do link ao arquivo MP3.</p>
+        <ol class="steps">
+          <li class="step">
+            <div class="step-text">
+              <span class="step-num">1</span>
+              <h3>Cole um link ou pesquise</h3>
+              <p>Na tela inicial, cole o endereço do vídeo, da playlist ou da página, ou digite termos de
+                 pesquisa. Depois clique em <b>Buscar</b> (ou aperte Enter).</p>
+            </div>
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/inicio.webp">
+                <img src="assets/img/inicio.webp" width="1264" height="761" loading="lazy"
+                     alt="Tela inicial do DLPRIP com o logo, o campo “Cole um link ou digite termos de pesquisa” e o botão Buscar.">
+              </button>
+            </figure>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <span class="step-num">2</span>
+              <h3>Confira o vídeo</h3>
+              <p>O app mostra a miniatura, o canal, a duração e o site de origem. Clique em
+                 <b>Preview</b> para ouvir um trecho, ou em <b>Abrir no navegador</b> para ver a página original.</p>
+            </div>
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/preview.webp">
+                <img src="assets/img/preview.webp" width="1264" height="761" loading="lazy"
+                     alt="Detalhe do vídeo Big Buck Bunny com o preview tocando no lugar da miniatura, canal Blender, duração 10:35 e o painel Salvar áudio.">
+              </button>
+            </figure>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <span class="step-num">3</span>
+              <h3>Escolha a qualidade e a pasta</h3>
+              <p>Em <b>Salvar áudio</b>, escolha o formato e a pasta de destino (por padrão, a pasta
+                 Música). Clique em <b>Baixar áudio</b>, confirme que tem autorização para baixar o
+                 conteúdo e pronto.</p>
+            </div>
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/confirmar.webp">
+                <img src="assets/img/confirmar.webp" width="1264" height="761" loading="lazy"
+                     alt="Janela Confirmar download com o vídeo, o formato MP3 320 kbps, a pasta escolhida e a caixa de confirmação de autorização.">
+              </button>
+            </figure>
+          </li>
+          <li class="step">
+            <div class="step-text">
+              <span class="step-num">4</span>
+              <h3>Acompanhe na fila</h3>
+              <p>O ícone de fila, no canto superior direito, mostra o andamento de cada download e
+                 permite cancelar. Quando terminar, clique em <b>Abrir pasta</b> para ir direto ao arquivo.</p>
+            </div>
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/fila-concluido.webp">
+                <img src="assets/img/fila-concluido.webp" width="1264" height="761" loading="lazy"
+                     alt="Fila de downloads com o item Big Buck Bunny concluído, a barra de progresso cheia, o caminho do arquivo MP3 e o botão Abrir pasta.">
+              </button>
+            </figure>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Exemplos -->
+    <section class="section" id="exemplos" aria-labelledby="exemplos-titulo">
+      <div class="wrap">
+        <h2 id="exemplos-titulo">Exemplos para experimentar</h2>
+        <p class="section-lead">
+          Copie um dos endereços abaixo e cole no DLPRIP. Os exemplos usam os filmes abertos da
+          Blender Foundation, publicados sob licença Creative Commons (CC BY), que permite copiar e redistribuir.
+        </p>
+
+        <div class="examples">
+          <article class="example">
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/detalhe-youtube.webp">
+                <img src="assets/img/detalhe-youtube.webp" width="1264" height="761" loading="lazy"
+                     alt="Vídeo Big Buck Bunny do YouTube aberto no DLPRIP.">
+              </button>
+            </figure>
+            <div class="example-body">
+              <p class="tag tag-yt">YouTube · vídeo</p>
+              <h3>Um vídeo</h3>
+              <p>Abre o detalhe do curta <i>Big Buck Bunny</i>, pronto para salvar o áudio.</p>
+              <div class="copy">
+                <code>https://www.youtube.com/watch?v=aqz-KE-bpKQ</code>
+                <button type="button" class="copy-btn" data-copy="https://www.youtube.com/watch?v=aqz-KE-bpKQ">Copiar</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="example">
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/pesquisa.webp">
+                <img src="assets/img/pesquisa.webp" width="1264" height="761" loading="lazy"
+                     alt="Resultados da pesquisa “blender open movie”: cartões de Spring, Charge, Sprite Fright, Overgrown, Coffee Run e Wing It, cada um com Preview e Baixar.">
+              </button>
+            </figure>
+            <div class="example-body">
+              <p class="tag tag-yt">YouTube · pesquisa</p>
+              <h3>Uma pesquisa</h3>
+              <p>Digite termos em vez de um link. Cada resultado tem preview e um botão para baixar direto.</p>
+              <div class="copy">
+                <code>blender open movie</code>
+                <button type="button" class="copy-btn" data-copy="blender open movie">Copiar</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="example">
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/playlist.webp">
+                <img src="assets/img/playlist.webp" width="1264" height="761" loading="lazy"
+                     alt="Playlist Blender Open Movies com 18 itens, três deles marcados, e o botão Baixar seleção (3).">
+              </button>
+            </figure>
+            <div class="example-body">
+              <p class="tag tag-yt">YouTube · playlist</p>
+              <h3>Uma playlist</h3>
+              <p>Lista os 18 filmes da playlist <i>Blender Open Movies</i>. Marque os que quiser
+                 (ou use <b>Selecionar todos</b>) e clique em <b>Baixar seleção</b>.</p>
+              <div class="copy">
+                <code>https://www.youtube.com/playlist?list=PLav47HAVZMjnTFVZL-aImCQIC0uLZtNCz</code>
+                <button type="button" class="copy-btn" data-copy="https://www.youtube.com/playlist?list=PLav47HAVZMjnTFVZL-aImCQIC0uLZtNCz">Copiar</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="example">
+            <figure class="window">
+              <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <button class="zoom" type="button" data-full="assets/img/detalhe-archive.webp">
+                <img src="assets/img/detalhe-archive.webp" width="1264" height="761" loading="lazy"
+                     alt="Big Buck Bunny do Internet Archive aberto no DLPRIP, com site de origem ArchiveOrg e duração 9:56.">
+              </button>
+            </figure>
+            <div class="example-body">
+              <p class="tag tag-ia">Internet Archive · vídeo</p>
+              <h3>Outro site</h3>
+              <p>O mesmo filme hospedado no Internet Archive. Funciona do mesmo jeito: confira, ouça o preview e salve.
+                 O app aceita <a href="https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md">todos os sites suportados pelo yt-dlp</a>.</p>
+              <div class="copy">
+                <code>https://archive.org/details/BigBuckBunny_124</code>
+                <button type="button" class="copy-btn" data-copy="https://archive.org/details/BigBuckBunny_124">Copiar</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instalar -->
+    <section class="section alt" id="instalar" aria-labelledby="instalar-titulo">
+      <div class="wrap">
+        <h2 id="instalar-titulo">Baixar e instalar</h2>
+        <p class="section-lead">Para Windows 10 e 11 de 64 bits. Não precisa de instalador nem de permissão de administrador.</p>
+        <div class="install">
+          <ol class="install-steps">
+            <li>
+              <h3>Baixe o arquivo .zip</h3>
+              <p>Use o botão <a href="#" class="js-download-link">Baixar para Windows</a> ou escolha uma versão na
+                 <a href="https://github.com/stsmuniz/dlprip/releases">página de versões</a>.</p>
+            </li>
+            <li>
+              <h3>Extraia a pasta</h3>
+              <p>Clique com o botão direito no arquivo, escolha <b>Extrair tudo…</b> e salve num lugar
+                 fácil, como <code>C:\Apps</code>.</p>
+            </li>
+            <li>
+              <h3>Abra o DLPRIP</h3>
+              <p>Dentro da pasta <code>DLPRIP</code>, dê dois cliques em <code>DLPRIP.exe</code>.
+                 Mantenha a pasta <code>tools</code> ao lado do executável.</p>
+            </li>
+          </ol>
+          <aside class="note">
+            <h3>O Windows mostrou um aviso?</h3>
+            <p>O executável ainda não tem assinatura digital, então o SmartScreen pode exibir
+               “O Windows protegeu o computador”. Clique em <b>Mais informações</b> e depois em
+               <b>Executar assim mesmo</b>.</p>
+            <p>Alguns antivírus também podem acusar um falso positivo. O código é aberto e pode ser
+               conferido no GitHub. Veja a
+               <a href="https://github.com/stsmuniz/dlprip/blob/master/docs/SOLUCAO_DE_PROBLEMAS.md">solução de problemas</a>.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dúvidas -->
+    <section class="section" aria-labelledby="duvidas-titulo">
+      <div class="wrap narrow">
+        <h2 id="duvidas-titulo">Dúvidas frequentes</h2>
+        <details>
+          <summary>Onde ficam os arquivos baixados?</summary>
+          <p>Na pasta que você escolher antes de cada download. Por padrão, é a pasta <b>Música</b> do
+             Windows, e o app lembra a última pasta usada. Também dá para definir uma pasta padrão em
+             <b>Configurações</b>.</p>
+        </details>
+        <details>
+          <summary>Um vídeo pede login. O que fazer?</summary>
+          <p>Para conteúdos aos quais você tem acesso legítimo (por exemplo, com restrição de idade), use
+             <b>Configurações → Autenticação (opcional)</b>. O app usa os cookies do seu navegador ou um
+             arquivo <code>cookies.txt</code>, nunca pede a sua senha e só usa os cookies quando o conteúdo exige login.</p>
+        </details>
+        <details>
+          <summary>Algum conteúdo não funciona?</summary>
+          <p>Conteúdo protegido por DRM (como serviços de streaming pagos) e transmissões ao vivo não são
+             suportados. Se um link falhar, confira em <b>Configurações → Diagnóstico</b> se está tudo em verde.</p>
+        </details>
+        <details>
+          <summary>O app funciona no macOS ou no Linux?</summary>
+          <p>Por enquanto, o executável pronto é só para Windows. No macOS e no Linux é possível rodar a partir do
+             <a href="https://github.com/stsmuniz/dlprip#para-desenvolvimento-c%C3%B3digo-fonte">código-fonte</a>,
+             mas isso ainda não foi testado.</p>
+        </details>
+        <details>
+          <summary>Encontrei um problema. Como aviso?</summary>
+          <p>Abra uma <a href="https://github.com/stsmuniz/dlprip/issues">issue no GitHub</a>. Se puder, anexe o relatório
+             de <b>Configurações → Diagnóstico</b>, que não contém cookies, senhas nem endereços privados.</p>
+        </details>
+
+        <div class="responsible">
+          <h3>Uso responsável</h3>
+          <p>Use o DLPRIP apenas com conteúdos que você tem direito de baixar ou cuja transferência seja
+             autorizada pela plataforma e pelos titulares. Os termos de uso de cada site continuam valendo.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Licença -->
+    <section class="section alt" id="licenca" aria-labelledby="licenca-titulo">
+      <div class="wrap license">
+        <div>
+          <h2 id="licenca-titulo">Licença</h2>
+          <p>O DLPRIP é <b>software livre</b>, distribuído sob a
+             <a href="https://github.com/stsmuniz/dlprip/blob/master/LICENSE">licença MIT</a>. Você pode usar,
+             copiar, modificar e redistribuir o app, inclusive para fins comerciais, desde que mantenha o aviso
+             de copyright e a licença. O software é fornecido “como está”, sem garantias.</p>
+          <p>O app usa componentes de terceiros, cada um com a própria licença:</p>
+          <ul class="licenses">
+            <li><b>yt-dlp</b>: Unlicense</li>
+            <li><b>FFmpeg / ffprobe</b>: LGPL 3.0</li>
+            <li><b>Flet</b>: Apache 2.0</li>
+            <li><b>Deno</b>: MIT</li>
+            <li><b>Python</b>: PSF 2.0</li>
+          </ul>
+          <p>A lista completa está em
+             <a href="https://github.com/stsmuniz/dlprip/blob/master/docs/LICENCAS_TERCEIROS.md">Licenças de terceiros</a>
+             e, no app, em <b>Configurações → Sobre → Abrir licenças incluídas no app</b>.</p>
+        </div>
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <button class="zoom" type="button" data-full="assets/img/sobre.webp">
+            <img src="assets/img/sobre.webp" width="1264" height="761" loading="lazy"
+                 alt="Seção Sobre das configurações: versão 1.0.0rc1, licença MIT, plataformas suportadas e a tabela de tecnologias com versões e licenças.">
+          </button>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>© 2026 Salustiano Muniz · <a href="https://github.com/stsmuniz/dlprip/blob/master/LICENSE">Licença MIT</a></p>
+      <nav aria-label="Links do projeto">
+        <a href="https://github.com/stsmuniz/dlprip">Código-fonte</a>
+        <a href="https://github.com/stsmuniz/dlprip/releases">Versões</a>
+        <a href="https://github.com/stsmuniz/dlprip/issues">Reportar problema</a>
+        <a href="https://github.com/stsmuniz/dlprip/blob/master/CHANGELOG.md">Novidades</a>
+      </nav>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Captura de tela ampliada">
+    <button type="button" class="lightbox-close" aria-label="Fechar">×</button>
+    <img alt="">
+  </dialog>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>
