@@ -14,11 +14,13 @@ from youtube_audio_downloader.domain.jobs import DownloadBatch, DownloadJob
 from youtube_audio_downloader.domain.models import (
     AppSettings,
     AudioProfile,
+    CookieConfig,
     Playlist,
     PreviewSource,
     Video,
     unavailable_reason,
 )
+from youtube_audio_downloader.infrastructure.cookies import CookieCheck, check_cookies
 from youtube_audio_downloader.infrastructure.diagnostics import DependencyDiagnostics, DependencyReport
 from youtube_audio_downloader.infrastructure.filesystem import (
     FolderCheck,
@@ -69,18 +71,29 @@ class AppServices:
         self,
         settings: SettingsService,
         diagnostics: DependencyDiagnostics,
-        gateway_factory: Callable[[ToolPaths], YouTubeGateway],
-        downloader_factory: Callable[[ToolPaths], AudioDownloader],
+        gateway_factory: Callable[[ToolPaths, CookieConfig | None], YouTubeGateway],
+        downloader_factory: Callable[[ToolPaths, CookieConfig | None], AudioDownloader],
     ):
         self.settings = settings
         self._diagnostics = diagnostics
         self._gateway_factory = gateway_factory
         self.last_report: DependencyReport | None = None
-        self.queue = DownloadQueue(lambda: downloader_factory(self.tools))
+        self.queue = DownloadQueue(lambda: downloader_factory(self.tools, self.cookies))
 
     @property
     def tools(self) -> ToolPaths:
         return ToolPaths.from_report(self.last_report)
+
+    @property
+    def cookies(self) -> CookieConfig | None:
+        """Fonte de cookies consentida nas configurações (referência, nunca conteúdo)."""
+        return CookieConfig.from_settings(self.settings.current)
+
+    def _gateway(self) -> YouTubeGateway:
+        return self._gateway_factory(self.tools, self.cookies)
+
+    async def test_cookies(self, cfg: CookieConfig) -> CookieCheck:
+        return await asyncio.to_thread(check_cookies, cfg)
 
     async def run_diagnostics(self) -> DependencyReport:
         self.last_report = await asyncio.to_thread(self._diagnostics.inspect)
@@ -98,7 +111,7 @@ class AppServices:
     # --- pesquisa --------------------------------------------------------------------
     async def search(self, query: str, limit: int) -> list[Video]:
         await self._ensure_report()
-        return await asyncio.to_thread(self._gateway_factory(self.tools).search, query, limit)
+        return await asyncio.to_thread(self._gateway().search, query, limit)
 
     def new_search(self, query: str) -> SearchSession:
         return SearchSession(self.search, query, self.settings.current.initial_search_limit)
@@ -106,12 +119,12 @@ class AppServices:
     # --- vídeo -----------------------------------------------------------------------
     async def inspect_video(self, url: str) -> Video:
         await self._ensure_report()
-        return await asyncio.to_thread(self._gateway_factory(self.tools).get_video, url)
+        return await asyncio.to_thread(self._gateway().get_video, url)
 
     async def preview_source(self, url: str) -> PreviewSource:
         """URL de mídia buscada no momento da reprodução; nunca armazenada (§11.1)."""
         await self._ensure_report()
-        return await asyncio.to_thread(self._gateway_factory(self.tools).get_preview_source, url)
+        return await asyncio.to_thread(self._gateway().get_preview_source, url)
 
     async def _preflight(self, output_dir: str | Path) -> Path:
         report = await self.run_diagnostics()
@@ -128,7 +141,7 @@ class AppServices:
     # --- playlist ------------------------------------------------------------------
     async def get_playlist(self, url: str) -> Playlist:
         await self._ensure_report()
-        return await asyncio.to_thread(self._gateway_factory(self.tools).get_playlist, url)
+        return await asyncio.to_thread(self._gateway().get_playlist, url)
 
     async def start_batch(self, title: str, videos: list[Video], output_dir: str | Path,
                           profile: AudioProfile) -> DownloadBatch:

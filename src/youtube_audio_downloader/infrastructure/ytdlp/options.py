@@ -41,6 +41,7 @@ def base_options(tools: ToolPaths) -> dict[str, Any]:
         "noplaylist": True,
         "extract_flat": "in_playlist",  # coleções não são resolvidas item a item ao consultar
         "socket_timeout": 20,
+        "color": {"stdout": "no_color", "stderr": "no_color"},  # sem códigos ANSI no log
     }
     if tools.js_runtime:
         opts["js_runtimes"] = {tools.js_runtime: {}}

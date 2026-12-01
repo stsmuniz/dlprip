@@ -17,6 +17,7 @@ from youtube_audio_downloader.ui.components.preview_player import PreviewPlayer
 from youtube_audio_downloader.ui.components.preview_surface import PreviewSurface
 from youtube_audio_downloader.ui.context import UiContext
 from youtube_audio_downloader.ui.dialogs import confirm_download
+from youtube_audio_downloader.ui.views.simple import centered
 
 log = logging.getLogger("yad.ui.detail")
 
@@ -91,10 +92,8 @@ class VideoDetailView:
 
     def _show_loading(self) -> None:
         p = self._ctx.palette
-        self.control.content = self._frame(ft.Column(
+        self.control.content = self._frame(centered(
             [ft.ProgressRing(), ft.Text("Consultando informações do vídeo...", color=p.muted)],
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            alignment=ft.MainAxisAlignment.CENTER, expand=True,
         ))
 
     def _show_error(self, message: str) -> None:
@@ -103,15 +102,13 @@ class VideoDetailView:
         async def retry(_e):
             await self.load()
 
-        self.control.content = self._frame(ft.Column(
+        self.control.content = self._frame(centered(
             [
                 ft.Icon(ft.Icons.ERROR_OUTLINE, size=48, color=p.error),
                 ft.Text("Não foi possível abrir este vídeo", size=18, weight=ft.FontWeight.W_600, color=p.text),
                 ft.Text(message, color=p.muted, text_align=ft.TextAlign.CENTER, width=520),
                 ft.OutlinedButton("Tentar novamente", icon=ft.Icons.REFRESH, on_click=retry),
             ],
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            alignment=ft.MainAxisAlignment.CENTER, expand=True, spacing=10,
         ))
 
     def _render(self, video: Video) -> None:

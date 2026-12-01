@@ -10,6 +10,7 @@ from urllib.parse import parse_qs, urlparse
 import yt_dlp
 from yt_dlp.networking import Request
 from yt_dlp.networking.exceptions import HTTPError, RequestError
+from yt_dlp.cookies import CookieLoadError
 from yt_dlp.utils import DownloadError, ExtractorError
 
 from youtube_audio_downloader.domain.errors import (
@@ -22,7 +23,14 @@ from youtube_audio_downloader.domain.errors import (
     NetworkError,
     PreviewError,
 )
-from youtube_audio_downloader.domain.models import Playlist, PreviewSource, Video
+from youtube_audio_downloader.domain.models import CookieConfig, Playlist, PreviewSource, Video
+from youtube_audio_downloader.infrastructure.cookies import (
+    COOKIE_LOAD_DETAIL,
+    COOKIES_REJECTED_MESSAGE,
+    NEEDS_LOGIN_MESSAGE,
+    cookie_options,
+    translate_cookie_error,
+)
 from youtube_audio_downloader.infrastructure.logging_setup import redact
 from youtube_audio_downloader.infrastructure.ytdlp.options import ToolPaths, base_options
 
@@ -121,7 +129,7 @@ def translate_error(exc: Exception) -> AppError:
         return ContentUnavailableError("Nenhum formato de mídia disponível para este link.", detail)
     if "sign in" in msg or "cookies" in msg or "login required" in msg:
         return AuthenticationError(detail=detail)
-    if any(k in msg for k in ("private video", "video unavailable", "has been removed",
+    if any(k in msg for k in ("private video", "unavailable", "has been removed", "does not exist",
                               "not available", "blocked", "copyright", "members-only")):
         return ContentUnavailableError(detail=detail)
     if "ffmpeg" in msg or "ffprobe" in msg or "javascript runtime" in msg or "ejs" in msg:
@@ -144,11 +152,13 @@ class YtDlpGateway:
     def __init__(
         self,
         tools: ToolPaths,
+        cookies: CookieConfig | None = None,
         media_status: Callable[[str, dict[str, str]], int | None] | None = None,
         sleep: Callable[[float], None] = time.sleep,
         ready_timeout: float = PREVIEW_READY_TIMEOUT,
     ):
         self._tools = tools
+        self._cookies = cookies
         self._media_status = media_status or self._http_status
         self._sleep = sleep
         self._ready_timeout = ready_timeout
@@ -188,11 +198,33 @@ class YtDlpGateway:
             self._sleep(PREVIEW_READY_INTERVAL)
 
     def _extract(self, url: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Consulta sem cookies; repete com cookies apenas se o conteúdo exigir login (§13)."""
+        try:
+            return self._extract_once(url, extra, None)
+        except AuthenticationError as first:
+            if self._cookies is None:
+                raise AuthenticationError(NEEDS_LOGIN_MESSAGE, first.detail) from first
+            log.info("conteúdo exige autenticação; repetindo com %s", self._cookies.describe())
+            try:
+                return self._extract_once(url, extra, self._cookies)
+            except AuthenticationError as second:
+                if second.detail.startswith(COOKIE_LOAD_DETAIL):
+                    raise
+                raise AuthenticationError(COOKIES_REJECTED_MESSAGE, second.detail) from second
+
+    def _extract_once(self, url: str, extra: dict[str, Any] | None,
+                      cookies: CookieConfig | None) -> dict[str, Any]:
         opts = base_options(self._tools)
         opts.update(extra or {})
+        if cookies is not None:
+            opts.update(cookie_options(cookies))
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=False)
+        except CookieLoadError as exc:
+            err = translate_cookie_error(exc, cookies)
+            log.warning("cookies não carregados: %s", err.detail)
+            raise err from None
         except (DownloadError, ExtractorError) as exc:
             err = translate_error(exc)
             log.warning("extract falhou (%s): %s", type(err).__name__, err.detail)

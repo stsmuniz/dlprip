@@ -135,3 +135,51 @@ def download_with_options(
             refresh()
 
     ctx.page.run_task(validate_prefilled)
+
+
+COOKIE_RISKS = (
+    "Cookies de sessão funcionam como uma credencial: quem tiver acesso a eles pode usar a sua conta.",
+    "O app nunca pede nem guarda a sua senha. Ele guarda só a referência (navegador e perfil, ou o "
+    "caminho do arquivo); o conteúdo dos cookies não vai para configurações nem para logs.",
+    "Os cookies são lidos no seu computador e só são usados quando um conteúdo exigir login.",
+    "Use apenas para conteúdos aos quais você tem acesso legítimo — nunca para contornar restrições "
+    "de idade, região, privacidade ou pagamento.",
+    "Cookies expiram. A leitura pode falhar com o navegador aberto, com criptografia do navegador "
+    "(comum no Chrome/Edge no Windows) ou se o perfil não existir.",
+)
+COOKIE_FILE_TIP = "Guarde o cookies.txt em local protegido e apague-o quando não precisar mais."
+COOKIE_CONSENT_LABEL = "Entendo os riscos e quero usar cookies para conteúdo autenticado."
+
+
+def cookie_consent(ctx: UiContext, description: str, is_file: bool,
+                   on_accept: Callable[[], Awaitable[None]]) -> None:
+    """Consentimento explícito antes de usar cookies (RF-019/020, §13)."""
+    p = ctx.palette
+    items = [*COOKIE_RISKS, COOKIE_FILE_TIP] if is_file else list(COOKIE_RISKS)
+    accept_btn = ft.FilledButton("Usar cookies", icon=ft.Icons.LOCK_OPEN, disabled=True)
+
+    def toggle(e):
+        accept_btn.disabled = not e.control.value
+        accept_btn.update()
+
+    async def accept(_e):
+        ctx.page.pop_dialog()
+        await on_accept()
+
+    accept_btn.on_click = accept
+    ctx.page.show_dialog(ft.AlertDialog(
+        modal=True,
+        title=ft.Text("Usar cookies de sessão?"),
+        content=ft.Column(
+            [
+                ft.Text(f"Fonte: {description}", color=p.text, weight=ft.FontWeight.W_600),
+                *[ft.Row([ft.Icon(ft.Icons.CHEVRON_RIGHT, size=16, color=p.muted),
+                          ft.Text(t, size=13, color=p.text, expand=True)],
+                         vertical_alignment=ft.CrossAxisAlignment.START) for t in items],
+                ft.Divider(color=p.outline),
+                ft.Checkbox(label=COOKIE_CONSENT_LABEL, value=False, on_change=toggle),
+            ],
+            tight=True, width=600, spacing=8,
+        ),
+        actions=[ft.TextButton("Cancelar", on_click=lambda e: ctx.page.pop_dialog()), accept_btn],
+    ))

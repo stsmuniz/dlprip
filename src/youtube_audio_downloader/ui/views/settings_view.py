@@ -1,4 +1,4 @@
-"""Configurações: pasta padrão, qualidade, pesquisa, aparência e diagnóstico (§8.2, RF-021/022)."""
+"""Configurações: pasta, qualidade, pesquisa, aparência, cookies e diagnóstico (§8.2, RF-019..022)."""
 
 import dataclasses
 from collections.abc import Awaitable, Callable
@@ -7,9 +7,18 @@ import flet as ft
 
 from youtube_audio_downloader.config.defaults import APP_VERSION
 from youtube_audio_downloader.domain.models import PROFILES, SEARCH_LIMIT_OPTIONS, AppSettings
+from youtube_audio_downloader.domain.errors import AuthenticationError
 from youtube_audio_downloader.infrastructure.diagnostics import DependencyReport
+from youtube_audio_downloader.ui.components.cookie_section import (
+    CookieSection,
+    describe_check,
+    draft_cookie_config,
+)
 from youtube_audio_downloader.ui.components.folder_field import FolderField
 from youtube_audio_downloader.ui.context import UiContext
+from youtube_audio_downloader.ui.dialogs import cookie_consent
+
+COOKIE_REFERENCE_FIELDS = {"cookie_source", "cookie_browser", "cookie_profile", "cookie_file"}
 
 
 class SettingsView:
@@ -55,6 +64,8 @@ class SettingsView:
             ],
             on_change=lambda e: self._set(theme=list(e.control.selected)[0]),
         )
+        self._cookies = CookieSection(ctx, self._draft, on_change=self._set,
+                                      on_test=self._test_cookies, on_clear=self._clear_cookies)
         self._save_btn = ft.FilledButton("Salvar", icon=ft.Icons.SAVE, on_click=self._save, disabled=True)
         self._discard_btn = ft.TextButton("Descartar alterações", on_click=self._discard, disabled=True)
 
@@ -79,6 +90,7 @@ class SettingsView:
                         "para reduzir a pressão sobre a rede e o risco de bloqueios.",
                         size=13, color=p.muted)),
                     self._section("Aparência", self._theme),
+                    self._section("Autenticação (opcional)", self._cookies.control),
                     ft.Row([self._save_btn, self._discard_btn]),
                     ft.Divider(color=p.outline),
                     self.diagnostics_anchor,
@@ -112,7 +124,11 @@ class SettingsView:
 
     # --- estado do rascunho ----------------------------------------------------
     def _set(self, **changes) -> None:
+        if COOKIE_REFERENCE_FIELDS & changes.keys():
+            changes["cookie_consent"] = False  # nova fonte/referência exige novo consentimento
         self._draft = dataclasses.replace(self._draft, **changes)
+        if COOKIE_REFERENCE_FIELDS & changes.keys():
+            self._cookies.reset(self._draft, self._saved)
         dirty = self._draft != self._saved
         self._save_btn.disabled = not dirty
         self._discard_btn.disabled = not dirty
@@ -124,9 +140,26 @@ class SettingsView:
         self._profile.value = self._saved.audio_profile
         self._limit.value = str(self._saved.initial_search_limit)
         self._theme.selected = [self._saved.theme]
+        self._cookies.reset(self._saved, self._saved)
         self._set()
 
     async def _save(self, _e) -> None:
+        draft = self._draft
+        if draft.cookie_source != "none" and not draft.cookie_consent:
+            cfg = draft_cookie_config(draft)
+            if cfg is None:
+                self._ctx.toast("Escolha o navegador ou o arquivo de cookies antes de salvar.", error=True)
+                return
+
+            async def accepted():
+                self._draft = dataclasses.replace(self._draft, cookie_consent=True)
+                await self._persist()
+
+            cookie_consent(self._ctx, cfg.describe(), cfg.source == "file", accepted)
+            return
+        await self._persist()
+
+    async def _persist(self) -> None:
         previous = self._saved
         try:
             self._saved = await self._ctx.services.save_settings(self._draft)
@@ -134,8 +167,58 @@ class SettingsView:
             self._ctx.toast(f"Não foi possível salvar as configurações: {exc.strerror or exc}", error=True)
             return
         self._draft = self._saved
+        self._cookies.reset(self._draft, self._saved)
         self._set()
         # o shell exibe o aviso depois de aplicar o tema (paleta correta)
+        await self._on_saved(previous, self._saved)
+
+    # --- cookies -----------------------------------------------------------------
+    async def _test_cookies(self) -> None:
+        cfg = draft_cookie_config(self._draft)
+        if cfg is None:
+            self._cookies.show_result("Escolha o navegador ou o arquivo de cookies.", ok=False)
+            self.control.update()
+            return
+        if not self._draft.cookie_consent:  # ler cookies também exige consentimento
+            async def accepted():
+                self._draft = dataclasses.replace(self._draft, cookie_consent=True)
+                self._set()
+                await self._run_cookie_test(cfg)
+
+            cookie_consent(self._ctx, cfg.describe(), cfg.source == "file", accepted)
+            return
+        await self._run_cookie_test(cfg)
+
+    async def _run_cookie_test(self, cfg) -> None:
+        self._cookies.test_busy.visible = True
+        self._cookies.test_btn.disabled = True
+        self.control.update()
+        try:
+            check = await self._ctx.services.test_cookies(cfg)
+        except AuthenticationError as exc:
+            self._cookies.show_result(exc.user_message, ok=False)
+        else:
+            self._cookies.show_result(describe_check(check.total, check.relevant, check.skipped_lines),
+                                      ok=check.relevant > 0)
+        finally:
+            self._cookies.test_busy.visible = False
+            self._cookies.test_btn.disabled = False
+            self.control.update()
+
+    async def _clear_cookies(self) -> None:
+        """Remove a referência salva imediatamente; outras alterações pendentes são mantidas."""
+        cleared = dict(cookie_source="none", cookie_browser=None, cookie_profile=None,
+                       cookie_file=None, cookie_consent=False)
+        previous = self._saved
+        try:
+            self._saved = await self._ctx.services.save_settings(dataclasses.replace(self._saved, **cleared))
+        except OSError as exc:
+            self._ctx.toast(f"Não foi possível salvar: {exc.strerror or exc}", error=True)
+            return
+        self._draft = dataclasses.replace(self._draft, **cleared)
+        self._cookies.reset(self._draft, self._saved)
+        self._cookies.show_result("Referência de cookies removida.", ok=True)
+        self._set()
         await self._on_saved(previous, self._saved)
 
     # --- diagnóstico -----------------------------------------------------------

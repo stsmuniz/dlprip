@@ -53,10 +53,20 @@ THEMES = ("dark", "light", "system")
 SEARCH_LIMIT_OPTIONS = (6, 12, 24, 48)
 MAX_CONCURRENCY = 1  # §12.2: concorrência inicial 1
 
+# Autenticação opcional (§13). Mesmo conjunto aceito pelo yt-dlp (teste garante a paridade).
+COOKIE_SOURCES = ("none", "browser", "file")
+SUPPORTED_COOKIE_BROWSERS = (
+    "firefox", "chrome", "edge", "brave", "opera", "vivaldi", "chromium", "whale", "safari",
+)
+
 
 @dataclass(frozen=True, slots=True)
 class AppSettings:
-    """Somente preferências não sensíveis (§14). Nunca cookies, tokens ou URLs de mídia."""
+    """Somente preferências não sensíveis (§14). Nunca cookies, tokens ou URLs de mídia.
+
+    Para cookies, guarda apenas a *referência* (navegador/perfil ou caminho do arquivo) e se o
+    usuário consentiu; o conteúdo dos cookies nunca é persistido (§13.2).
+    """
 
     theme: str = "dark"
     default_output_dir: str | None = None
@@ -64,6 +74,11 @@ class AppSettings:
     initial_search_limit: int = 12
     download_concurrency: int = 1
     preview_fallback: str = "browser"
+    cookie_source: str = "none"
+    cookie_browser: str | None = None
+    cookie_profile: str | None = None
+    cookie_file: str | None = None
+    cookie_consent: bool = False
 
     @classmethod
     def from_dict(cls, data: dict) -> "AppSettings":
@@ -74,6 +89,20 @@ class AppSettings:
         profile = data.get("audio_profile")
         limit = data.get("initial_search_limit")
         conc = data.get("download_concurrency")
+
+        def text(key):
+            value = data.get(key)
+            return value.strip() if isinstance(value, str) and value.strip() else None
+
+        source = data.get("cookie_source") if data.get("cookie_source") in COOKIE_SOURCES else "none"
+        browser = text("cookie_browser")
+        browser = browser.lower() if browser and browser.lower() in SUPPORTED_COOKIE_BROWSERS else None
+        cookie_file = text("cookie_file")
+        consent = data.get("cookie_consent") is True
+        # sem consentimento explícito ou referência válida, nenhuma fonte de cookies é usada
+        if (not consent or (source == "browser" and not browser)
+                or (source == "file" and not cookie_file)):
+            source = "none"
         return cls(
             theme=theme if theme in THEMES else d.theme,
             default_output_dir=out_dir if isinstance(out_dir, str) and out_dir.strip() else None,
@@ -84,6 +113,11 @@ class AppSettings:
                 else d.download_concurrency
             ),
             preview_fallback="browser",
+            cookie_source=source,
+            cookie_browser=browser,
+            cookie_profile=text("cookie_profile"),
+            cookie_file=cookie_file,
+            cookie_consent=consent and source != "none",
         )
 
     def to_dict(self) -> dict:
@@ -94,7 +128,38 @@ class AppSettings:
             "initial_search_limit": self.initial_search_limit,
             "download_concurrency": self.download_concurrency,
             "preview_fallback": self.preview_fallback,
+            "cookie_source": self.cookie_source,
+            "cookie_browser": self.cookie_browser,
+            "cookie_profile": self.cookie_profile,
+            "cookie_file": self.cookie_file,
+            "cookie_consent": self.cookie_consent,
         }
+
+
+@dataclass(frozen=True, slots=True)
+class CookieConfig:
+    """Fonte de cookies efetiva, derivada das configurações. Nunca contém o conteúdo."""
+
+    source: str  # "browser" | "file"
+    browser: str | None = None
+    profile: str | None = None
+    file: str | None = None
+
+    @classmethod
+    def from_settings(cls, s: AppSettings) -> "CookieConfig | None":
+        if s.cookie_source == "none" or not s.cookie_consent:
+            return None
+        if s.cookie_source == "browser" and s.cookie_browser:
+            return cls("browser", browser=s.cookie_browser, profile=s.cookie_profile)
+        if s.cookie_source == "file" and s.cookie_file:
+            return cls("file", file=s.cookie_file)
+        return None
+
+    def describe(self) -> str:
+        if self.source == "browser":
+            suffix = f" (perfil {self.profile})" if self.profile else ""
+            return f"cookies do navegador {self.browser.capitalize()}{suffix}"
+        return "arquivo cookies.txt"
 
 
 @dataclass(frozen=True, slots=True)

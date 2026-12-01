@@ -11,8 +11,12 @@ _SECRET_RE = re.compile(
 )
 
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
 def redact(text: str) -> str:
     """Remove query strings de URLs (assinaturas/tokens) e valores de cabeçalhos sensíveis."""
+    text = _ANSI_RE.sub("", text)
     text = _URL_RE.sub(lambda m: m.group(1) + ("?<redacted>" if m.group(2) else ""), text)
     return _SECRET_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}<redacted>", text)
 
@@ -43,19 +47,25 @@ def configure_logging(log_dir: Path | None = None, level: int = logging.INFO) ->
 class YtDlpLogger:
     """Adapta o logger do yt-dlp ao logging do app, sempre sanitizado."""
 
-    def __init__(self, name: str = "yad.yt-dlp"):
+    def __init__(self, name: str = "yad.yt-dlp", sensitive: bool = False):
+        """`sensitive=True` em operações com cookies: avisos/erros do yt-dlp podem citar trechos
+        do arquivo de cookies, então o texto é omitido (§13.2). O erro em si chega como exceção."""
         self._log = logging.getLogger(name)
         self._log.addFilter(RedactingFilter())
+        self._sensitive = sensitive
 
     def debug(self, msg: str) -> None:
         # yt-dlp envia mensagens info como debug com prefixo "[...]"
-        self._log.debug(msg)
+        self._log.debug(msg if not self._sensitive else "(debug omitido: operação com cookies)")
 
     def info(self, msg: str) -> None:
         self._log.info(msg)
 
+    def _guard(self, msg: str) -> str:
+        return "(texto omitido: operação com cookies)" if self._sensitive else msg
+
     def warning(self, msg: str) -> None:
-        self._log.warning(msg)
+        self._log.warning(self._guard(msg))
 
     def error(self, msg: str) -> None:
-        self._log.error(msg)
+        self._log.error(self._guard(msg))

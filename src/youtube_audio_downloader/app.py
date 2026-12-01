@@ -26,8 +26,8 @@ def build_services() -> AppServices:
     return AppServices(
         SettingsService(JsonSettingsRepository(config_dir())),
         DependencyDiagnostics(),
-        gateway_factory=YtDlpGateway,
-        downloader_factory=lambda tools: YtDlpAudioDownloader(tools, temp_dir()),
+        gateway_factory=lambda tools, cookies: YtDlpGateway(tools, cookies),
+        downloader_factory=lambda tools, cookies: YtDlpAudioDownloader(tools, temp_dir(), cookies=cookies),
     )
 
 

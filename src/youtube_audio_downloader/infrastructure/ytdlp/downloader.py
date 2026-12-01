@@ -11,16 +11,25 @@ from pathlib import Path
 from typing import Any
 
 import yt_dlp
+from yt_dlp.cookies import CookieLoadError
 from yt_dlp.utils import DownloadCancelled, DownloadError, PostProcessingError
 
 from youtube_audio_downloader.domain.errors import (
     AppError,
+    AuthenticationError,
     ConversionError,
     FileSystemError,
     JobCancelledError,
 )
 from youtube_audio_downloader.domain.jobs import CancelToken, JobStatus, ProgressEvent
-from youtube_audio_downloader.domain.models import AudioProfile
+from youtube_audio_downloader.domain.models import AudioProfile, CookieConfig
+from youtube_audio_downloader.infrastructure.cookies import (
+    COOKIE_LOAD_DETAIL,
+    COOKIES_REJECTED_MESSAGE,
+    NEEDS_LOGIN_MESSAGE,
+    cookie_options,
+    translate_cookie_error,
+)
 from youtube_audio_downloader.infrastructure.ffprobe import AudioProbe, probe_audio
 from youtube_audio_downloader.infrastructure.filesystem import validate_output_dir
 from youtube_audio_downloader.infrastructure.logging_setup import redact
@@ -74,8 +83,10 @@ class YtDlpAudioDownloader:
         temp_root: Path,
         ydl_factory: Callable[[dict[str, Any]], Any] = yt_dlp.YoutubeDL,
         probe: Callable[[Path, str | None], AudioProbe] = probe_audio,
+        cookies: CookieConfig | None = None,
     ):
         self._tools = tools
+        self._cookies = cookies
         self._temp_root = temp_root
         self._ydl_factory = ydl_factory
         self._probe = probe
@@ -88,6 +99,38 @@ class YtDlpAudioDownloader:
         progress_callback: ProgressCallback,
         cancel_token: CancelToken,
     ) -> DownloadResult:
+        """Baixa sem cookies; repete com cookies apenas se o conteúdo exigir login (§13)."""
+        try:
+            return self._download_once(video_url, output_dir, profile, progress_callback,
+                                       cancel_token, None)
+        except AuthenticationError as first:
+            if self._cookies is None:
+                raise AuthenticationError(NEEDS_LOGIN_MESSAGE, first.detail) from first
+            cancel_token.raise_if_cancelled()
+            log.info("conteúdo exige autenticação; repetindo com %s", self._cookies.describe())
+            try:
+                return self._download_once(video_url, output_dir, profile, progress_callback,
+                                           cancel_token, self._cookies)
+            except AuthenticationError as second:
+                if second.detail.startswith(COOKIE_LOAD_DETAIL):
+                    raise
+                raise AuthenticationError(COOKIES_REJECTED_MESSAGE, second.detail) from second
+
+    def _options(self, profile, output_dir, work_dir, cookies, **kw) -> dict[str, Any]:
+        opts = download_options(self._tools, profile, output_dir, work_dir, **kw)
+        if cookies is not None:
+            opts.update(cookie_options(cookies))  # StringIO novo por instância do yt-dlp
+        return opts
+
+    def _download_once(
+        self,
+        video_url: str,
+        output_dir: Path,
+        profile: AudioProfile,
+        progress_callback: ProgressCallback,
+        cancel_token: CancelToken,
+        cookies: CookieConfig | None,
+    ) -> DownloadResult:
         validate_output_dir(output_dir)
         cancel_token.raise_if_cancelled()
         progress_callback(ProgressEvent(JobStatus.INSPECTING, detail="Consultando formatos"))
@@ -99,7 +142,7 @@ class YtDlpAudioDownloader:
             work_dir.mkdir(parents=True, exist_ok=True)
 
             hooks = _Hooks(progress_callback, cancel_token)
-            opts = download_options(self._tools, profile, output_dir, work_dir)
+            opts = self._options(profile, output_dir, work_dir, cookies)
             with self._ydl_factory(opts) as ydl:
                 info = ydl.extract_info(video_url, download=False)
                 if not info:
@@ -113,10 +156,8 @@ class YtDlpAudioDownloader:
 
             ext = profile.output_format if profile.output_format != "best" else "%(ext)s"
             stem = unique_stem(output_dir, default_name, ext) if ext != "%(ext)s" else default_name
-            opts = download_options(
-                self._tools, profile, output_dir, work_dir,
-                outtmpl=stem.replace("%", "%%") + ".%(ext)s",
-            )
+            opts = self._options(profile, output_dir, work_dir, cookies,
+                                 outtmpl=stem.replace("%", "%%") + ".%(ext)s")
             opts["progress_hooks"] = [hooks.on_download]
             opts["postprocessor_hooks"] = [hooks.on_postprocess]
             with self._ydl_factory(opts) as ydl:
@@ -138,6 +179,9 @@ class YtDlpAudioDownloader:
         except (DownloadCancelled, JobCancelledError) as exc:
             _discard(final_path)
             raise JobCancelledError() from exc
+        except CookieLoadError as exc:
+            _discard(final_path)
+            raise translate_cookie_error(exc, cookies) from None
         except PostProcessingError as exc:
             _discard(final_path)
             raise ConversionError(detail=redact(str(exc))) from exc

@@ -20,6 +20,7 @@ from youtube_audio_downloader.ui.components.preview_surface import PreviewSurfac
 from youtube_audio_downloader.ui.context import UiContext
 from youtube_audio_downloader.ui.dialogs import download_with_options
 from youtube_audio_downloader.ui.updates import CoalescedUpdate
+from youtube_audio_downloader.ui.views.simple import centered
 
 log = logging.getLogger("yad.ui.playlist")
 
@@ -145,10 +146,8 @@ class PlaylistView:
     # --- estados -------------------------------------------------------------------
     def _show_loading(self) -> None:
         p = self._ctx.palette
-        self.control.content = ft.Column(
+        self.control.content = centered(
             [ft.ProgressRing(), ft.Text("Consultando a playlist...", color=p.muted)],
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            alignment=ft.MainAxisAlignment.CENTER, expand=True,
         )
 
     def _show_error(self, message: str) -> None:
@@ -157,7 +156,7 @@ class PlaylistView:
         async def retry(_e):
             await self.load()
 
-        self.control.content = ft.Column(
+        self.control.content = centered(
             [
                 ft.Icon(ft.Icons.ERROR_OUTLINE, size=48, color=p.error),
                 ft.Text("Não foi possível abrir esta playlist", size=18, weight=ft.FontWeight.W_600,
@@ -165,8 +164,6 @@ class PlaylistView:
                 ft.Text(message, color=p.muted, text_align=ft.TextAlign.CENTER, width=520),
                 ft.OutlinedButton("Tentar novamente", icon=ft.Icons.REFRESH, on_click=retry),
             ],
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            alignment=ft.MainAxisAlignment.CENTER, expand=True, spacing=10,
         )
 
     def _render(self, playlist: Playlist) -> None:

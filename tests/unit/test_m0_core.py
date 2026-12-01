@@ -80,6 +80,7 @@ def test_preview_source_repr_hides_signed_url():
     ("ERROR: Unsupported URL: https://example.com", InvalidInputError),
     ("ERROR: [youtube] x: Private video. Sign in if you've been granted access", AuthenticationError),
     ("ERROR: [youtube] x: Video unavailable", ContentUnavailableError),
+    ("\x1b[0;31mERROR:\x1b[0m [youtube] x: This video is unavailable", ContentUnavailableError),
     ("ERROR: Unable to download webpage: HTTP Error 429", NetworkError),
 ])
 def test_translate_error(message, expected):
@@ -216,3 +217,7 @@ def test_ensure_single_media_rules():
 def test_translate_multi_site_errors(message, expected, fragment):
     err = translate_error(Exception(message))
     assert isinstance(err, expected) and fragment in err.user_message
+
+
+def test_redact_strips_ansi_colors():
+    assert redact("\x1b[0;31mERROR:\x1b[0m falhou") == "ERROR: falhou"

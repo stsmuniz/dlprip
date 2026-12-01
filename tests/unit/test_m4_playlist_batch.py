@@ -195,8 +195,8 @@ class OkDiagnostics:
 
 def services(tmp_path, calls):
     return AppServices(SettingsService(JsonSettingsRepository(tmp_path / "cfg")), OkDiagnostics(),
-                       gateway_factory=lambda tools: None,
-                       downloader_factory=lambda tools: ScriptedDownloader(calls))
+                       gateway_factory=lambda tools, cookies: None,
+                       downloader_factory=lambda tools, cookies: ScriptedDownloader(calls))
 
 
 def test_start_batch_skips_unavailable_and_duplicates(tmp_path):

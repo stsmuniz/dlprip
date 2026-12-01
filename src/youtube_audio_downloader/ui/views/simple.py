@@ -23,3 +23,17 @@ def empty_state(ctx: UiContext, icon: ft.IconData, title: str, message: str) -> 
         expand=True,
     )
 
+
+
+def centered(controls: list[ft.Control], spacing: int = 10) -> ft.Control:
+    """Bloco centralizado nos dois eixos (estados de carregamento e erro).
+
+    O Container com `expand` ocupa toda a área e centraliza a coluna; uma coluna com `expand`
+    sozinha só cresce na vertical e fica encostada à esquerda.
+    """
+    return ft.Container(
+        ft.Column(controls, horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                  alignment=ft.MainAxisAlignment.CENTER, tight=True, spacing=spacing),
+        alignment=ft.Alignment.CENTER,
+        expand=True,
+    )

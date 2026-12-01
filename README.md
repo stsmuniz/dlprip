@@ -39,6 +39,13 @@ Se aparecer `uv não é reconhecido como nome de cmdlet`, o terminal foi aberto 
 alteração do PATH. Feche-o e abra outro, ou execute pelo caminho completo:
 `& "$env:APPDATA\Python\Python314\Scripts\uv.exe" run youtube-audio-downloader`.
 
+## Conteúdo que exige login (opcional)
+Em **Configurações → Autenticação (opcional)** é possível usar cookies do navegador (Firefox é o
+mais confiável no Windows) ou um arquivo `cookies.txt` no formato Netscape. O app nunca pede
+senha, só guarda a referência (navegador/perfil ou caminho do arquivo), pede consentimento
+explícito e só usa os cookies quando um conteúdo exige login. Use apenas para conteúdos aos quais
+você tem acesso legítimo.
+
 ## Uso
 Na pasta do projeto (`cd C:\Users\<usuário>\Documents\yt-dl`):
 ```powershell
@@ -61,6 +68,7 @@ Preferências ficam em `settings.json` no diretório de configuração do usuár
 - `ui_smoke.py <pasta> [URL] [pasta_download]` — percorre as telas (e o fluxo de download) salvando screenshots
 - `ui_smoke_search.py <pasta> "<termos>" [pasta_download]` — pesquisa: grade, carregar mais, preview, detalhe, download pelo cartão
 - `ui_smoke_playlist.py <pasta> <URL_playlist> <pasta_download> [URL_video_com_list]` — playlist: seleção, lote, progresso agregado, cancelamento
+- `ui_smoke_cookies.py <pasta>` — autenticação opcional com cookies.txt falso (não lê cookies reais)
 
 ## Status
 - [x] M0 — validação técnica
@@ -68,5 +76,5 @@ Preferências ficam em `settings.json` no diretório de configuração do usuár
 - [x] M2 — download individual (detalhe, preview, confirmação, fila, progresso, cancelamento)
 - [x] M3 — pesquisa e resultados (grade responsiva, carregar mais, preview e download por cartão)
 - [x] M4 — playlists e fila (seleção, lotes, progresso agregado, cancelamento, itens indisponíveis)
-- [ ] M5 — cookies opcionais
+- [x] M5 — cookies opcionais (navegador ou cookies.txt, consentimento, uso só quando necessário)
 - [ ] M6 — robustez e distribuição
