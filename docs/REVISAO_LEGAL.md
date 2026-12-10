@@ -86,6 +86,11 @@ Inventário gerado automaticamente: [`LICENCAS_TERCEIROS.md`](LICENCAS_TERCEIROS
 
 ## 5. Distribuição
 
-- [ ] Assinatura de código do executável (reduz alertas do SmartScreen e de antivírus).
+- [ ] Assinatura de código do executável e do instalador (reduz alertas do SmartScreen e de
+      antivírus).
+- [ ] Instalador (Inno Setup): revisar os textos mostrados (licença MIT do app e o aviso de uso
+      responsável em `packaging/instalador_aviso.txt`). Os avisos de terceiros ficam em
+      `tools/licencas/` dentro da pasta instalada; avaliar se o instalador também deve exibi-los.
+      O Inno Setup tem licença própria, que permite distribuir instaladores gerados com ele.
 - [ ] Canal de distribuição e de atualização (o yt-dlp precisa de atualizações frequentes).
 - [ ] Repetir esta revisão a cada mudança relevante de dependências ou de termos.

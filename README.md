@@ -24,13 +24,23 @@ nunca é baixado do serviço de origem, e transmissões ao vivo não são suport
 ## Para quem vai usar (executável do Windows)
 
 ### Instalação
-Não é preciso instalar mais nada: o pacote já traz o FFmpeg/ffprobe (conversão e validação do
-áudio) e o Deno (runtime JavaScript usado pelo yt-dlp) na pasta `tools`.
+Não é preciso instalar mais nada: o app já traz o FFmpeg/ffprobe (conversão e validação do
+áudio) e o Deno (runtime JavaScript usado pelo yt-dlp) na pasta `tools`. Há duas formas de
+distribuição, com o mesmo conteúdo:
 
-1. Extraia `DLPRIP-<versão>-windows-x64.zip` numa pasta (ex.: `C:\Apps`).
-2. Abra `DLPRIP\DLPRIP.exe`. Mantenha a pasta `tools` ao lado do executável.
-3. Na primeira abertura, confira **Configurações → Diagnóstico**: tudo deve aparecer em verde,
-   com FFmpeg, ffprobe e o runtime JS marcados como “incluído no app”.
+- **Instalador** `DLPRIP-<versão>-windows-x64-setup.exe`: instala só para o seu usuário, em
+  `%LOCALAPPDATA%\Programs\DLPRIP`, sem pedir administrador. No assistente também dá para instalar
+  para todos os usuários (em Arquivos de Programas, com elevação). Cria o atalho no menu Iniciar
+  (o da área de trabalho é opcional) e aparece em **Configurações → Aplicativos** para desinstalar.
+  Para atualizar, basta rodar o instalador da versão nova: ele fecha o app se estiver aberto e
+  mantém as configurações. Ao desinstalar, ele pergunta se quer remover também as configurações e
+  os logs (`%LOCALAPPDATA%\DLPRIP`); as músicas baixadas nunca são afetadas.
+  Instalação silenciosa: `DLPRIP-<versão>-windows-x64-setup.exe /VERYSILENT /CURRENTUSER`.
+- **Zip portátil** `DLPRIP-<versão>-windows-x64.zip`: extraia numa pasta (ex.: `C:\Apps`) e abra
+  `DLPRIP\DLPRIP.exe`, mantendo a pasta `tools` ao lado do executável.
+
+Na primeira abertura, confira **Configurações → Diagnóstico**: tudo deve aparecer em verde,
+com FFmpeg, ffprobe e o runtime JS marcados como “incluído no app”.
 
 Para um relatório sem abrir a janela:
 ```powershell
@@ -125,7 +135,12 @@ screenshots e logs.
 ```powershell
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
 ```
-Gera `dist\DLPRIP\` e o zip de distribuição. Antes, prepara as ferramentas incluídas
+Gera `dist\DLPRIP\`, o zip de distribuição e o instalador (`-SemInstalador` pula este último).
+O instalador é compilado pelo Inno Setup 6 a partir de `packaging\dlprip.iss` (instale com
+`winget install --id JRSoftware.InnoSetup -e --scope user`; o script procura o `ISCC.exe` na
+variável `ISCC`, no PATH e nas pastas padrão). O aviso de uso responsável mostrado pelo instalador
+fica em `packaging\instalador_aviso.txt`, e o `AppId` do `.iss` nunca deve mudar, porque é ele que
+faz uma versão nova reconhecer e atualizar a instalação anterior. Antes, prepara as ferramentas incluídas
 (`scripts/baixar_ferramentas.py`: FFmpeg 9.1 LGPL e Deno, com verificação de SHA-256) e roda os
 testes; depois copia `vendor\tools` para `dist\DLPRIP\tools` e roda o autoteste do executável
 com um PATH mínimo, para garantir que ele não depende de nada instalado na máquina. O pacote

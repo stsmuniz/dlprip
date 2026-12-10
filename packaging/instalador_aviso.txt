@@ -1,0 +1,13 @@
+﻿USO RESPONSÁVEL
+
+O DLPRIP obtém o áudio de vídeos do YouTube e de outros sites suportados pelo yt-dlp.
+
+Use o app apenas com conteúdos que você tem direito de baixar ou cuja transferência seja autorizada pela plataforma e pelos titulares. Os termos de uso de cada site continuam valendo. Antes de cada download, o app pede que você confirme essa autorização.
+
+Links do Spotify, Deezer, Apple Music e TIDAL: o app não baixa nada desses serviços. Ele lê só a lista de faixas e procura cada faixa no YouTube.
+- Você precisa ter direito de uso das músicas que baixar. Ter assinatura de um serviço de streaming não dá direito a guardar cópias das faixas.
+- A qualidade do áudio é a que o YouTube oferece (em geral áudio comprimido de cerca de 128 a 160 kbps), não a do serviço de origem. Mesmo que o serviço ofereça áudio sem perdas, como o TIDAL, a faixa baixada não terá essa qualidade, e converter para MP3 320 kbps não a recupera.
+
+Conteúdo protegido por DRM nunca é baixado do serviço de origem, e transmissões ao vivo não são suportadas.
+
+Privacidade: sem conta, sem telemetria e sem servidores próprios. Configurações e logs ficam só neste computador, em %LOCALAPPDATA%\DLPRIP.

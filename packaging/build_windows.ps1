@@ -1,5 +1,7 @@
 ﻿# Gera o executável do Windows (pasta + zip) com flet pack (PyInstaller).
 # Uso, na raiz do projeto:   powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1
+# Gera também o instalador (Inno Setup 6, packaging\dlprip.iss); -SemInstalador pula essa etapa.
+param([switch]$SemInstalador)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -82,3 +84,23 @@ for ($try = 1; $try -le 5; $try++) {
     }
 }
 Write-Host ("Pacote: {0} ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
+
+if ($SemInstalador) { return }
+
+# instalador: ISCC.exe do Inno Setup 6 (variável ISCC, PATH ou pastas padrão da instalação)
+$iscc = @(
+    $env:ISCC,
+    (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source,
+    (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
+    (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
+    (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe")
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if (-not $iscc) {
+    throw ("Inno Setup 6 não encontrado. Instale com: winget install --id JRSoftware.InnoSetup -e " +
+           "--scope user (ou rode com -SemInstalador para gerar só o zip).")
+}
+& $iscc /Q "/DAppVersion=$version" "/DFileVersion=$fileVersion" "/DSourceDir=$(Join-Path $dist $name)" `
+    "/DOutputDir=$dist" (Join-Path $root "packaging\dlprip.iss")
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou" }
+$setup = Join-Path $dist ("$name-$version-windows-x64-setup.exe")
+Write-Host ("Instalador: {0} ({1:N1} MB)" -f $setup, ((Get-Item $setup).Length / 1MB))
