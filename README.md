@@ -132,6 +132,22 @@ com um PATH mínimo, para garantir que ele não depende de nada instalado na má
 exclui o módulo `mutagen` (GPL), que o app não usa.
 Inventário de licenças: `uv run python scripts/licencas.py`.
 
+### Versionamento
+O projeto segue o [Versionamento Semântico 2.0.0](https://semver.org/lang/pt-BR/):
+`MAJOR.MINOR.PATCH`, com sufixo de pré-release quando houver (ex.: `1.0.0-rc.1`, `1.1.0-beta.2`).
+
+- **MAJOR**: mudança incompatível para quem usa. Por exemplo, recurso removido ou configurações
+  antigas que deixam de ser lidas sem migração.
+- **MINOR**: recurso novo, compatível com as versões anteriores.
+- **PATCH**: só correções, sem recurso novo.
+
+A versão fica em `pyproject.toml` e em `APP_VERSION` (`src/dlprip/config/defaults.py`). Um teste
+exige que as duas sejam iguais e sigam o SemVer, e o build também recusa versão fora do padrão.
+O nome do zip vem dessa versão (`DLPRIP-1.0.0-rc.1-windows-x64.zip`), e a versão de arquivo do
+Windows usa os três números mais `.0` (`1.0.0.0`). A tag do Git é a versão com `v` na frente
+(`v1.0.0-rc.1`). As ferramentas Python mostram a forma normalizada da PEP 440 (`1.0.0rc1`), que é
+equivalente. A versão aparece no canto inferior esquerdo da janela e em **Configurações → Sobre**.
+
 ### Logo e ícones
 Os originais (2000 px, fundo transparente) ficam em `branding/`: `dlprip_dark.png` (nota branca,
 para fundos escuros) e `dlprip_light.png` (nota preta, para fundos claros). Depois de alterá-los,
@@ -171,4 +187,4 @@ executável, em **Configurações → Sobre → Abrir licenças incluídas no ap
 - [x] M3 — pesquisa e resultados (grade responsiva, carregar mais, preview e download por cartão)
 - [x] M4 — playlists e fila (seleção, lotes, progresso agregado, cancelamento, itens indisponíveis)
 - [x] M5 — cookies opcionais (navegador ou cookies.txt, consentimento, uso só quando necessário)
-- [x] M6 — robustez e distribuição (release candidata 1.0.0rc1)
+- [x] M6 — robustez e distribuição (release candidata 1.0.0-rc.1)

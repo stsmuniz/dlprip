@@ -1,6 +1,6 @@
 [project]
 name = "dlprip"
-version = "1.0.0rc1"
+version = "1.0.0-rc.1"
 description = "Aplicativo desktop (Flet + yt-dlp + FFmpeg) para consultar, pré-visualizar e obter áudio de conteúdos autorizados."
 requires-python = ">=3.14"
 license = "MIT"

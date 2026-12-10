@@ -10,7 +10,8 @@ APP_NAME = "DLPRIP"
 APP_DIR_NAME = "DLPRIP"
 # Pasta de dados usada antes da adoção do nome DLPRIP; lida só para migrar as configurações.
 LEGACY_APP_DIR_NAME = "YouTubeAudioDownloader"
-APP_VERSION = "1.0.0rc1"  # manter igual ao pyproject.toml (há teste)
+# Versionamento semântico (https://semver.org): MAJOR.MINOR.PATCH[-pré-release].
+APP_VERSION = "1.0.0-rc.1"  # manter igual ao pyproject.toml (há teste)
 APP_LICENSE = "MIT"  # texto completo em LICENSE; manter igual ao pyproject.toml (há teste)
 APP_COPYRIGHT = "© 2026 Salustiano Muniz"
 

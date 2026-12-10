@@ -12,6 +12,11 @@
   };
   syncLinks();
 
+  // Exibe a versão no formato SemVer. Tags antigas na forma da PEP 440 (v1.0.0rc1) viram 1.0.0-rc.1.
+  const PRE = { a: "alpha", b: "beta", rc: "rc" };
+  const toSemver = (tag) => tag.replace(/^v/, "")
+    .replace(/^(\d+\.\d+\.\d+)(a|b|rc)(\d+)$/, (_m, base, kind, n) => `${base}-${PRE[kind]}.${n}`);
+
   // Atualiza o botão com a versão mais nova publicada (inclui release candidatas).
   // Se a API do GitHub falhar, o link fixo do HTML continua valendo.
   fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`, {
@@ -23,7 +28,7 @@
         if (rel.draft) continue;
         const asset = (rel.assets || []).find((a) => /windows-x64\.zip$/i.test(a.name));
         if (!asset) continue;
-        const version = rel.tag_name.replace(/^v/, "");
+        const version = toSemver(rel.tag_name);
         const mb = Math.round(asset.size / (1024 * 1024));
         btn.href = asset.browser_download_url;
         meta.textContent =

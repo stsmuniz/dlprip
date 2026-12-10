@@ -9,6 +9,8 @@ import tomllib
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from dlprip.application.download_queue import DownloadQueue
 from dlprip.config.defaults import APP_VERSION
 from dlprip.domain.jobs import JobStatus
@@ -20,6 +22,25 @@ from dlprip.selftest import Report, _check_ffmpeg
 
 from .test_m2_downloader_queue import ScriptedDownloader, video
 from .test_m0_core import _diag, ALL_PKGS
+
+
+# Regex oficial do SemVer 2.0.0 (https://semver.org), sem metadados de build (+...).
+SEMVER = re.compile(
+    r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?$"
+)
+
+
+@pytest.mark.parametrize(("version", "ok"), [
+    ("1.0.0", True), ("1.2.3-rc.1", True), ("2.0.0-beta", True),
+    ("1.0.0rc1", False), ("1.0", False), ("01.0.0", False), ("1.0.0-rc.01", False),
+])
+def test_semver_pattern(version, ok):
+    assert bool(SEMVER.match(version)) is ok
+
+
+def test_app_version_is_semver():
+    assert SEMVER.match(APP_VERSION), APP_VERSION
 
 
 def test_version_matches_pyproject():

@@ -1,7 +1,13 @@
 # Histórico de versões
 
+O projeto segue o [Versionamento Semântico 2.0.0](https://semver.org/lang/pt-BR/).
+
 ## Não lançado
 
+- Adotado o **Versionamento Semântico**: as versões passam a ser escritas como `1.0.0-rc.1` (a
+  anterior usava a forma da PEP 440, `1.0.0rc1`). O build recusa versões fora do padrão e deriva
+  delas a versão de arquivo do Windows. As tags seguem o formato `vX.Y.Z[-pré-release]`.
+- Versão do app exibida discretamente no canto inferior esquerdo da janela.
 - **Links do Spotify, Deezer, Apple Music e TIDAL** (faixa, álbum ou playlist pública): o app lê só
   a lista de faixas, sem login (embed do Spotify, API pública do Deezer, iTunes Lookup e página
   pública do Apple Music, embed do TIDAL), e procura cada faixa no YouTube, até 4 buscas em paralelo
@@ -41,7 +47,9 @@
 - Licença do projeto: **MIT** (`LICENSE`), declarada no `pyproject.toml`, nos metadados do
   executável, no pacote (`LICENSE.txt`) e na seção Sobre.
 
-## 1.0.0rc1 — release candidata (M6)
+## 1.0.0-rc.1 — release candidata (M6)
+
+Publicada com a tag `v1.0.0rc1`, anterior à adoção do SemVer.
 
 - Robustez: logs com rotação, versões das dependências registradas na inicialização, erros não
   tratados registrados (sanitizados, inclusive tracebacks) com aviso na interface; limpeza de

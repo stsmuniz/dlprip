@@ -5,6 +5,10 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+# SemVer (MAJOR.MINOR.PATCH[-pré-release]); o Windows só aceita 4 números na versão do arquivo
+$semver = [regex]::Match($version, '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$')
+if (-not $semver.Success) { throw "versão '$version' do pyproject.toml não segue SemVer" }
+$fileVersion = "$($semver.Groups[1].Value).$($semver.Groups[2].Value).$($semver.Groups[3].Value).0"
 $name = "DLPRIP"
 $dist = Join-Path $root "dist"
 Write-Host "Versão $version"
@@ -33,7 +37,7 @@ uv run flet pack packaging\launch.py `
     --name $name `
     --product-name $name `
     --product-version $version `
-    --file-version "1.0.0.0" `
+    --file-version $fileVersion `
     --file-description "Obtém o áudio de conteúdos autorizados" `
     --copyright "Copyright (c) 2026 Salustiano Muniz. Licença MIT." `
     --icon src\dlprip\assets\icon.ico `

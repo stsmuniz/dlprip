@@ -6,7 +6,7 @@ import logging
 import flet as ft
 
 from dlprip.application.services import AppServices
-from dlprip.config.defaults import APP_NAME
+from dlprip.config.defaults import APP_NAME, APP_VERSION
 from dlprip.domain.errors import InvalidInputError
 from dlprip.domain.input import ClassifiedInput, InputKind, classify_input
 from dlprip.domain.jobs import DownloadJob, JobStatus, batch_progress
@@ -104,7 +104,13 @@ class AppShell:
         self.page.controls.clear()
         self.page.padding = 0
         self.page.spacing = 0
-        self.page.add(ft.Column([top_bar, self._body], expand=True, spacing=0))
+        # versão discreta no canto inferior esquerdo, sem ocupar espaço nem capturar cliques
+        self.version_label = ft.Container(
+            ft.Text(f"v{APP_VERSION}", size=10, color=p.muted, opacity=0.7),
+            left=10, bottom=6, ignore_interactions=True,
+        )
+        self.page.add(ft.Stack([ft.Column([top_bar, self._body], expand=True, spacing=0),
+                                self.version_label], expand=True))
         self.page.on_keyboard_event = self._on_key
         self._update_queue_badge()
         self._render_route()
