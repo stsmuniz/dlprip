@@ -103,7 +103,9 @@ class HomeView:
                              semantics_label=f"Logo do {APP_NAME}"),
                     ft.Text(APP_NAME, size=30, weight=ft.FontWeight.BOLD, color=p.text),
                     ft.Text(
-                        "Cole o link de qualquer site suportado pelo yt-dlp ou pesquise por termos, confira as informações e salve o áudio.",
+                        "Cole o link de qualquer site suportado pelo yt-dlp ou pesquise por termos, confira as "
+                        "informações e salve o áudio. Links do Spotify, Deezer, Apple Music e TIDAL "
+                        "são procurados no YouTube.",
                         size=15, color=p.muted, text_align=ft.TextAlign.CENTER,
                     ),
                     ft.Container(height=12),

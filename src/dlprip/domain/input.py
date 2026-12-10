@@ -15,11 +15,26 @@ _VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _PLAYLIST_ID = re.compile(r"^[A-Za-z0-9_-]{2,}$")
 _LOOKS_LIKE_URL = re.compile(r"^([a-z][a-z0-9+.-]*://|www\.)|^[\w-]+(\.[\w-]+)+/", re.I)
 
+# Serviços com DRM: só a lista de faixas é lida; o áudio vem do YouTube (domain/catalog.py).
+CATALOG_HOSTS = {
+    "open.spotify.com": "spotify", "play.spotify.com": "spotify", "spotify.link": "spotify",
+    "deezer.com": "deezer", "www.deezer.com": "deezer", "link.deezer.com": "deezer",
+    "deezer.page.link": "deezer",
+    "music.apple.com": "apple_music", "geo.music.apple.com": "apple_music",
+    "tidal.com": "tidal", "www.tidal.com": "tidal", "listen.tidal.com": "tidal",
+    "embed.tidal.com": "tidal",
+}
+UNSUPPORTED_HOSTS = {
+    "music.amazon.com": "Amazon Music", "music.amazon.com.br": "Amazon Music",
+    "amazon.com": "Amazon Music", "www.amazon.com": "Amazon Music",
+}
+
 
 class InputKind(StrEnum):
     VIDEO = "video"
     PLAYLIST = "playlist"
     SEARCH = "search"
+    CATALOG = "catalog"  # faixa, álbum ou playlist de um serviço com DRM
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +44,7 @@ class ClassifiedInput:
     video_id: str | None = None
     playlist_id: str | None = None
     is_youtube: bool = True
+    service: str | None = None  # chave de catalog.SERVICE_LABELS (só para CATALOG)
 
 
 def video_url(video_id: str) -> str:
@@ -63,6 +79,13 @@ def classify_input(raw: str) -> ClassifiedInput:
     host = (parsed.hostname or "").lower()
     if not host:
         raise InvalidInputError("Link inválido. Confira o endereço.")
+    if service := CATALOG_HOSTS.get(host):
+        return ClassifiedInput(InputKind.CATALOG, url, is_youtube=False, service=service)
+    if host in UNSUPPORTED_HOSTS and (host.startswith("music.") or "/music/" in parsed.path):
+        raise InvalidInputError(
+            f"Links do {UNSUPPORTED_HOSTS[host]} não são suportados: a lista de faixas só é "
+            "acessível com login."
+        )
     if host not in YOUTUBE_HOSTS:
         # Outros sites: o yt-dlp decide se há mídia extraível (extratores dedicados ou genérico).
         return ClassifiedInput(InputKind.VIDEO, url, is_youtube=False)

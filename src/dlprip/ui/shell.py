@@ -147,8 +147,9 @@ class AppShell:
             view = VideoDetailView(self.ctx, target, self.player, on_open_playlist=self._open_as_playlist)
             self._workspace = view
             self.page.run_task(view.load)
-        elif target.kind == InputKind.PLAYLIST:
-            playlist = PlaylistView(self.ctx, target.value, self.player, self._show_queue)
+        elif target.kind in (InputKind.PLAYLIST, InputKind.CATALOG):
+            playlist = PlaylistView(self.ctx, target.value, self.player, self._show_queue,
+                                    catalog=target.kind == InputKind.CATALOG)
             self._workspace = playlist
             self.page.run_task(playlist.load)
         elif target.kind == InputKind.SEARCH:

@@ -34,6 +34,14 @@
     })
     .catch(() => {});
 
+  // Link para uma pergunta frequente (ex.: #streaming) abre a resposta.
+  const openTarget = () => {
+    const el = location.hash && document.getElementById(location.hash.slice(1));
+    if (el && el.tagName === "DETAILS") el.open = true;
+  };
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+
   // Copiar exemplos.
   document.querySelectorAll(".copy-btn").forEach((b) => {
     b.addEventListener("click", async () => {

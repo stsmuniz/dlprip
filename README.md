@@ -10,8 +10,8 @@
 Aplicativo desktop (Python + Flet + yt-dlp + FFmpeg) para consultar, pré-visualizar e obter
 o áudio de conteúdos **que você tem autorização para baixar**. Aceita links de qualquer site
 suportado pelo yt-dlp (extratores dedicados ou extrator genérico para páginas e links diretos de
-mídia), playlists e pesquisa por termos (os resultados da pesquisa vêm do YouTube). Conteúdo com DRM e
-transmissões ao vivo não são suportados. Especificação completa em
+mídia), playlists e pesquisa por termos (os resultados da pesquisa vêm do YouTube). Conteúdo com DRM
+nunca é baixado do serviço de origem, e transmissões ao vivo não são suportadas. Especificação completa em
 `especificacao_youtube_audio_downloader.docx`.
 
 - **[Página do projeto e download](https://stsmuniz.github.io/dlprip/)**
@@ -40,6 +40,22 @@ Para um relatório sem abrir a janela:
 O Windows pode exibir um alerta do SmartScreen (executável não assinado) e alguns antivírus
 podem acusar falso positivo em executáveis gerados com PyInstaller; veja a
 [solução de problemas](docs/SOLUCAO_DE_PROBLEMAS.md).
+
+### Links do Spotify, Deezer, Apple Music e TIDAL
+Esses serviços protegem o áudio com DRM, então o app **não baixa nada deles**. De links públicos
+de faixa, álbum ou playlist, ele lê só a lista de faixas (título, artistas e duração), sem login,
+e procura cada faixa no YouTube. Um candidato só é aceito se o artista aparecer, o título bater e
+a duração for compatível; dá preferência às faixas oficiais (“Provided to YouTube by…”). Faixas
+sem correspondência confiável ficam marcadas e não são baixadas. Os arquivos recebem o nome
+“Artistas - Título”.
+
+- **Direitos:** você precisa ter direito de uso das músicas que baixa. Ter assinatura de um serviço
+  de streaming não dá direito a guardar cópias das faixas.
+- **Qualidade:** o áudio tem a qualidade que o YouTube oferece (em geral áudio comprimido de cerca
+  de 128 a 160 kbps), não a do serviço de origem. Mesmo que o TIDAL ofereça áudio sem perdas, a
+  faixa baixada não terá essa qualidade, e converter para MP3 320 kbps não a recupera.
+- **Limites:** o embed do Spotify lista no máximo 100 faixas por playlist, e o app procura até 200
+  faixas por link. Amazon Music não é suportado, porque a lista só é acessível com login.
 
 ### Conteúdo que exige login (opcional)
 Em **Configurações → Autenticação (opcional)** é possível usar cookies do navegador (Firefox é o
@@ -135,6 +151,7 @@ regenere os derivados com `uv run python scripts/gerar_logos.py`:
 - `ui_smoke_search.py <pasta> "<termos>" [pasta_download]` — pesquisa: grade, carregar mais, preview, detalhe, download pelo cartão
 - `ui_smoke_playlist.py <pasta> <URL_playlist> <pasta_download> [URL_video_com_list]` — playlist: seleção, lote, progresso agregado, cancelamento
 - `ui_smoke_cookies.py <pasta>` — autenticação opcional com cookies.txt falso (não lê cookies reais)
+- `ui_smoke_catalog.py <pasta> <URL_spotify_deezer_apple_tidal>` — link de catálogo com DRM: progresso da busca, lista com avisos e diálogo de download (não baixa nada)
 - `ui_smoke_folder.py <pasta> [pasta_escolhida]` — escolher a pasta no detalhe libera o “Baixar áudio” na tela (vídeo falso, sem rede)
 
 ### Página do projeto (`site/`)

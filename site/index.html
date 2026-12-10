@@ -59,7 +59,7 @@
             </a>
             <a class="btn btn-ghost" href="https://github.com/stsmuniz/dlprip">Ver o código no GitHub</a>
           </div>
-          <p class="meta" id="download-meta">Versão 1.0.0rc1 (release candidata) · arquivo .zip de 182 MB · não precisa instalar</p>
+          <p class="meta" id="download-meta">Versão 1.0.0-rc.1 (release candidata) · arquivo .zip de 182 MB · não precisa instalar</p>
         </div>
         <figure class="window hero-shot">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -78,7 +78,9 @@
         <ul class="features">
           <li>
             <h3>Link ou pesquisa</h3>
-            <p>Cole o endereço de um vídeo ou de uma playlist, ou digite o que procura. A pesquisa mostra os resultados do YouTube.</p>
+            <p>Cole o endereço de um vídeo ou de uma playlist, ou digite o que procura. A pesquisa mostra os resultados do YouTube.
+               Links do Spotify, Deezer, Apple Music e TIDAL também funcionam: as faixas são procuradas no YouTube
+               (<a href="#streaming">veja os detalhes</a>).</p>
           </li>
           <li>
             <h3>Ouça antes de baixar</h3>
@@ -86,7 +88,8 @@
           </li>
           <li>
             <h3>MP3 de boa qualidade</h3>
-            <p>Escolha entre MP3 320 kbps e MP3 VBR alta. O arquivo é verificado antes de ser entregue na pasta.</p>
+            <p>Escolha entre MP3 320 kbps e MP3 VBR alta. O arquivo é verificado antes de ser entregue na pasta.
+               A conversão não melhora a qualidade do áudio original.</p>
           </li>
           <li>
             <h3>Playlists inteiras</h3>
@@ -318,10 +321,24 @@
              <b>Configurações → Autenticação (opcional)</b>. O app usa os cookies do seu navegador ou um
              arquivo <code>cookies.txt</code>, nunca pede a sua senha e só usa os cookies quando o conteúdo exige login.</p>
         </details>
+        <details id="streaming">
+          <summary>Posso colar links do Spotify, Deezer, Apple Music ou TIDAL?</summary>
+          <p>Sim, de faixas, álbuns e playlists públicas. Esses serviços protegem o áudio com DRM, então o
+             DLPRIP <b>não baixa nada deles</b>: lê só a lista de faixas (título, artista e duração) e procura
+             cada faixa no YouTube. Faixas sem uma correspondência confiável ficam marcadas e não são baixadas.
+             Confira com o preview antes de baixar, porque a busca é automática.</p>
+          <p><b>Direitos:</b> você precisa ter direito de uso das músicas que baixa. Ter assinatura de um
+             serviço de streaming não dá direito a guardar cópias das faixas.</p>
+          <p><b>Qualidade:</b> o áudio tem a qualidade que o YouTube oferece (em geral áudio comprimido de
+             cerca de 128 a 160 kbps), não a do serviço de origem. Mesmo que o TIDAL, por exemplo, ofereça
+             áudio sem perdas, a faixa baixada não terá essa qualidade, e converter para MP3 320 kbps não a
+             recupera.</p>
+          <p>Amazon Music não é suportado, porque a lista de faixas só é acessível com login.</p>
+        </details>
         <details>
           <summary>Algum conteúdo não funciona?</summary>
-          <p>Conteúdo protegido por DRM (como serviços de streaming pagos) e transmissões ao vivo não são
-             suportados. Se um link falhar, confira em <b>Configurações → Diagnóstico</b> se está tudo em verde.</p>
+          <p>Conteúdo protegido por DRM não é baixado do serviço de origem (para Spotify, Deezer, Apple Music
+             e TIDAL, veja a pergunta acima), e transmissões ao vivo não são suportadas. Se um link falhar, confira em <b>Configurações → Diagnóstico</b> se está tudo em verde.</p>
         </details>
         <details>
           <summary>O app funciona no macOS ou no Linux?</summary>
@@ -339,6 +356,9 @@
           <h3>Uso responsável</h3>
           <p>Use o DLPRIP apenas com conteúdos que você tem direito de baixar ou cuja transferência seja
              autorizada pela plataforma e pelos titulares. Os termos de uso de cada site continuam valendo.</p>
+          <p>Isso vale também para músicas encontradas a partir de links do Spotify, Deezer, Apple Music ou
+             TIDAL: assinar um serviço de streaming não dá direito de baixar as faixas. A qualidade do áudio
+             é a da plataforma de onde ele é obtido (o YouTube), não a do serviço de origem.</p>
         </div>
       </div>
     </section>

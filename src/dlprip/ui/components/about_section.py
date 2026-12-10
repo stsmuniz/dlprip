@@ -72,7 +72,8 @@ PLATFORMS: tuple[str, ...] = (
 
 PRIVACY = ("Sem conta, sem telemetria e sem servidores próprios: nada é enviado ao desenvolvedor. "
            "Configurações e logs ficam só neste computador; cookies, quando usados, nunca são "
-           "gravados nem registrados. Conteúdo com DRM e transmissões ao vivo não são suportados.")
+           "gravados nem registrados. Conteúdo com DRM nunca é baixado do serviço de origem, e "
+           "transmissões ao vivo não são suportadas.")
 
 
 def _package_version(name: str) -> str | None:
@@ -170,7 +171,9 @@ class AboutSection:
             ft.Row([ft.Icon(ft.Icons.LANGUAGE, size=16, color=p.muted),
                     ft.Text("Sites: os suportados pelo yt-dlp (extratores dedicados e extrator "
                             "genérico para páginas e links diretos de mídia). A pesquisa por termos "
-                            "usa o YouTube.", size=13, color=p.muted, expand=True)],
+                            "usa o YouTube. De Spotify, Deezer, Apple Music e TIDAL, o app lê só a "
+                            "lista de faixas e procura cada uma no YouTube; a qualidade do áudio é a "
+                            "do YouTube.", size=13, color=p.muted, expand=True)],
                    vertical_alignment=ft.CrossAxisAlignment.START),
             ft.Row([ft.Icon(ft.Icons.AUDIO_FILE_OUTLINED, size=16, color=p.muted),
                     ft.Text(f"Formatos de saída: {formats}.", size=13, color=p.muted, expand=True)]),

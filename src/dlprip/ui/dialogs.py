@@ -11,6 +11,27 @@ from dlprip.ui.context import UiContext
 
 AUTHORIZATION_LABEL = "Confirmo que tenho autorização para baixar e converter este conteúdo."
 
+# Faixas de Spotify, Deezer, Apple Music e TIDAL: o áudio vem do YouTube, não do serviço.
+CATALOG_NOTICES = (
+    "Você precisa ter direito de uso das músicas que vai baixar. Ter assinatura de um serviço "
+    "de streaming não dá direito a guardar cópias das faixas.",
+    "O áudio vem do YouTube, não do serviço de origem. A qualidade é a que o YouTube oferece "
+    "(em geral áudio comprimido de ~128 a 160 kbps), mesmo que o serviço de origem ofereça "
+    "qualidade superior ou sem perdas, como o TIDAL. Converter para MP3 320 kbps não recupera "
+    "essa qualidade.",
+    "A busca é automática: confira as faixas com o preview antes de baixar.",
+)
+
+
+def notice_list(ctx: UiContext, notices, size: int = 13) -> ft.Column:
+    p = ctx.palette
+    return ft.Column(
+        [ft.Row([ft.Icon(ft.Icons.INFO_OUTLINE, size=16, color=p.warning),
+                 ft.Text(t, size=size, color=p.text, expand=True)],
+                vertical_alignment=ft.CrossAxisAlignment.START) for t in notices],
+        spacing=6, tight=True,
+    )
+
 
 def confirm_download(
     ctx: UiContext,
@@ -66,6 +87,7 @@ def download_with_options(
     heading: str,
     on_confirm: Callable[[AudioProfile, str], Awaitable[None]],
     title: str = "Baixar áudio",
+    notices: tuple[str, ...] = (),
 ) -> None:
     """Download com formato, pasta (obrigatória; uma por lote) e autorização (§5, §8.3)."""
     p = ctx.palette
@@ -117,6 +139,7 @@ def download_with_options(
                 profile,
                 folder.control,
                 ft.Divider(color=p.outline),
+                *([notice_list(ctx, notices, size=12)] if notices else []),
                 ft.Checkbox(label=AUTHORIZATION_LABEL, value=False, on_change=toggle),
             ],
             tight=True, width=560, spacing=12,

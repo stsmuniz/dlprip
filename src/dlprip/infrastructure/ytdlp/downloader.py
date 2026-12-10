@@ -12,7 +12,7 @@ from typing import Any
 
 import yt_dlp
 from yt_dlp.cookies import CookieLoadError
-from yt_dlp.utils import DownloadCancelled, DownloadError, PostProcessingError
+from yt_dlp.utils import DownloadCancelled, DownloadError, PostProcessingError, sanitize_filename
 
 from dlprip.domain.errors import (
     AppError,
@@ -41,12 +41,24 @@ log = logging.getLogger("dlprip.downloader")
 ProgressCallback = Callable[[ProgressEvent], None]
 PROGRESS_INTERVAL = 0.25  # s — limita a frequência de eventos para a UI (§15)
 MAX_NAME_ATTEMPTS = 999
+MAX_STEM_LENGTH = 180
+_FORBIDDEN_CHARS = frozenset('<>:"/|?*' + chr(92) + "".join(map(chr, range(32))))
 
 
 @dataclass(frozen=True, slots=True)
 class DownloadResult:
     output_path: Path
     probe: AudioProbe
+
+
+def safe_stem(name: str | None) -> str | None:
+    """Nome de arquivo válido no Windows a partir de um texto livre; None se não sobrar nada."""
+    if not name:
+        return None
+    stem = sanitize_filename(" ".join(name.split()), restricted=False)
+    stem = "".join("_" if ch in _FORBIDDEN_CHARS else ch for ch in stem)
+    stem = stem[:MAX_STEM_LENGTH].rstrip(" .")
+    return stem or None
 
 
 def unique_stem(output_dir: Path, stem: str, ext: str) -> str:
@@ -98,11 +110,15 @@ class YtDlpAudioDownloader:
         profile: AudioProfile,
         progress_callback: ProgressCallback,
         cancel_token: CancelToken,
+        file_stem: str | None = None,
     ) -> DownloadResult:
-        """Baixa sem cookies; repete com cookies apenas se o conteúdo exigir login (§13)."""
+        """Baixa sem cookies; repete com cookies apenas se o conteúdo exigir login (§13).
+
+        `file_stem` substitui o nome padrão (título do site), ex.: "Artista - Título".
+        """
         try:
             return self._download_once(video_url, output_dir, profile, progress_callback,
-                                       cancel_token, None)
+                                       cancel_token, None, file_stem)
         except AuthenticationError as first:
             if self._cookies is None:
                 raise AuthenticationError(NEEDS_LOGIN_MESSAGE, first.detail) from first
@@ -110,7 +126,7 @@ class YtDlpAudioDownloader:
             log.info("conteúdo exige autenticação; repetindo com %s", self._cookies.describe())
             try:
                 return self._download_once(video_url, output_dir, profile, progress_callback,
-                                           cancel_token, self._cookies)
+                                           cancel_token, self._cookies, file_stem)
             except AuthenticationError as second:
                 if second.detail.startswith(COOKIE_LOAD_DETAIL):
                     raise
@@ -130,6 +146,7 @@ class YtDlpAudioDownloader:
         progress_callback: ProgressCallback,
         cancel_token: CancelToken,
         cookies: CookieConfig | None,
+        file_stem: str | None = None,
     ) -> DownloadResult:
         validate_output_dir(output_dir)
         cancel_token.raise_if_cancelled()
@@ -152,7 +169,7 @@ class YtDlpAudioDownloader:
                     info = ensure_single_media(
                         ydl.extract_info(info.get("url") or video_url, download=False))
                 cancel_token.raise_if_cancelled()
-                default_name = Path(ydl.prepare_filename(info)).stem
+                default_name = safe_stem(file_stem) or Path(ydl.prepare_filename(info)).stem
 
             ext = profile.output_format if profile.output_format != "best" else "%(ext)s"
             stem = unique_stem(output_dir, default_name, ext) if ext != "%(ext)s" else default_name

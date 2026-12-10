@@ -28,7 +28,7 @@ JobListener = Callable[[DownloadJob], None]
 class AudioDownloader(Protocol):
     def download(self, video_url: str, output_dir: Path, profile: AudioProfile,
                  progress_callback: Callable[[ProgressEvent], None],
-                 cancel_token: CancelToken): ...
+                 cancel_token: CancelToken, file_stem: str | None = None): ...
 
 
 class DownloadQueue:
@@ -148,9 +148,11 @@ class DownloadQueue:
 
         try:
             downloader = self._factory()
+            # nome próprio só quando a origem define (ex.: faixa de catálogo → "Artista - Título")
+            extra = {"file_stem": job.video.file_stem} if job.video.file_stem else {}
             result = await asyncio.to_thread(
                 downloader.download, job.video.webpage_url, job.output_dir, job.profile,
-                on_progress, token,
+                on_progress, token, **extra,
             )
         except JobCancelledError:
             self._finish(job, JobStatus.CANCELLED)

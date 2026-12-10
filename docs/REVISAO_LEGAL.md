@@ -19,6 +19,13 @@ e não conclui sobre a legalidade do uso ou da distribuição.
   - caixa obrigatória “Confirmo que tenho autorização para baixar e converter este conteúdo”
     antes de **cada** download ou lote;
   - diálogo de consentimento para cookies.
+- [ ] **Links de serviços de streaming (Spotify, Deezer, Apple Music, TIDAL)**: o app não baixa
+      áudio desses serviços. Ele lê metadados públicos (título, artistas, duração) por páginas de
+      embed, pela API pública do Deezer e pela iTunes Lookup API, e procura as faixas no YouTube.
+      Avaliar os termos de uso desses serviços quanto à leitura automatizada de metadados e ao uso
+      para localizar o mesmo conteúdo em outra plataforma (os termos de desenvolvedor do Spotify,
+      por exemplo, restringem usos ligados a download). Revisar também os avisos exibidos (direito
+      de uso e qualidade do áudio) na lista, no diálogo de download e no site.
 - [ ] Avaliar a jurisdição de distribuição e a necessidade de termos de uso/licença do próprio
       app (EULA) e de política de privacidade.
 - [x] O produto não usa mais a marca “YouTube” no nome (agora **DLPRIP**). Revisar as menções
@@ -35,6 +42,7 @@ e não conclui sobre a legalidade do uso ou da distribuição.
 | Cookies | Somente a referência (navegador/perfil ou caminho) é salva; o conteúdo não vai para configurações, logs nem relatórios. O arquivo do usuário nunca é modificado. |
 | Telemetria / servidores próprios | Não há. Nenhum dado é enviado a servidores do app (RNF-005). |
 | Lives | Recusadas. |
+| Spotify, Deezer, Apple Music, TIDAL | Só metadados públicos, sem login. O áudio vem do YouTube, com a mesma confirmação de autorização. Faixas sem correspondência confiável não são baixadas. |
 | Testes automatizados | Usam apenas conteúdo de licença livre (Blender Foundation, CC-BY) — §5. |
 
 ## 3. Licenças de componentes

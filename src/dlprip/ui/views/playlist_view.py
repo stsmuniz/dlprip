@@ -4,6 +4,7 @@ RF-008/009, §8.2 (estado Playlist), §12.1. A seleção não depende do preview
 aparecem sinalizados e não podem ser selecionados (T-04).
 """
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from pathlib import Path
@@ -18,7 +19,8 @@ from dlprip.ui.components.batch_panel import BatchPanel
 from dlprip.ui.components.preview_player import PreviewPlayer
 from dlprip.ui.components.preview_surface import PreviewSurface
 from dlprip.ui.context import UiContext
-from dlprip.ui.dialogs import download_with_options
+from dlprip.domain.catalog import SERVICE_LABELS, CatalogCollection
+from dlprip.ui.dialogs import CATALOG_NOTICES, download_with_options, notice_list
 from dlprip.ui.updates import CoalescedUpdate
 from dlprip.ui.views.simple import centered
 
@@ -101,9 +103,11 @@ class PlaylistRow:
 
 class PlaylistView:
     def __init__(self, ctx: UiContext, url: str, player: PreviewPlayer,
-                 on_show_queue: Callable[[], Awaitable[None]]):
+                 on_show_queue: Callable[[], Awaitable[None]], catalog: bool = False):
         self._ctx = ctx
         self._url = url
+        self._catalog = catalog  # Spotify/Deezer/Apple Music/TIDAL: faixas procuradas no YouTube
+        self._load_task: asyncio.Task | None = None
         self._player = player
         self._on_show_queue = on_show_queue
         self.playlist: Playlist | None = None
@@ -117,6 +121,8 @@ class PlaylistView:
 
     # --- ciclo de vida -------------------------------------------------------------
     def dispose(self) -> None:
+        if self._load_task is not None and not self._load_task.done():
+            self._load_task.cancel()  # para de procurar faixas ao sair da tela
         if self._unsubscribe:
             self._unsubscribe()
             self._unsubscribe = None
@@ -133,8 +139,15 @@ class PlaylistView:
     async def load(self) -> None:
         self._show_loading()
         self._safe_update()
+        self._load_task = asyncio.current_task()
         try:
-            playlist = await self._ctx.services.get_playlist(self._url)
+            if self._catalog:
+                playlist = await self._ctx.services.get_catalog_playlist(
+                    self._url, on_read=self._on_catalog_read, progress=self._on_search_progress)
+            else:
+                playlist = await self._ctx.services.get_playlist(self._url)
+        except asyncio.CancelledError:
+            return
         except AppError as exc:
             log.info("playlist indisponível: %s", type(exc).__name__)
             self._show_error(exc.user_message)
@@ -144,11 +157,26 @@ class PlaylistView:
         self._safe_update()
 
     # --- estados -------------------------------------------------------------------
-    def _show_loading(self) -> None:
+    def _show_loading(self, message: str | None = None, fraction: float | None = None) -> None:
+        """Bloco recriado a cada mudança: alterar o texto no lugar não chega à tela."""
         p = self._ctx.palette
-        self.control.content = centered(
-            [ft.ProgressRing(), ft.Text("Consultando a playlist...", color=p.muted)],
-        )
+        self.loading_message = message or ("Lendo a lista de faixas..." if self._catalog
+                                           else "Consultando a playlist...")
+        controls = [ft.ProgressRing(), ft.Text(self.loading_message, color=p.muted)]
+        if fraction is not None:
+            controls.append(ft.ProgressBar(width=320, value=fraction))
+        self.control.content = centered(controls)
+
+    def _on_catalog_read(self, collection: CatalogCollection) -> None:
+        service = SERVICE_LABELS.get(collection.service, collection.service)
+        self._show_loading(f"{len(collection.tracks)} faixas lidas do {service}. "
+                           "Procurando cada uma no YouTube...", 0.0)
+        self._safe_update()
+
+    def _on_search_progress(self, done: int, total: int) -> None:
+        self._show_loading(f"Procurando no YouTube: {done} de {total} faixas",
+                           done / total if total else None)
+        self._refresh.request()
 
     def _show_error(self, message: str) -> None:
         p = self._ctx.palette
@@ -183,6 +211,9 @@ class PlaylistView:
         if playlist.unavailable_count:
             counts.append(f"{playlist.unavailable_count} indisponíveis")
         notes = []
+        if self._catalog and playlist.unavailable_count:
+            notes.append(f"{playlist.unavailable_count} faixas sem correspondência confiável no "
+                         "YouTube (artista, título e duração) não serão baixadas.")
         if playlist.truncated:
             notes.append("Playlist grande: apenas os primeiros itens foram listados.")
         if playlist.hidden_count:
@@ -195,11 +226,16 @@ class PlaylistView:
 
         info = ft.Column(
             [
-                ft.Text("PLAYLIST", size=11, color=p.accent, weight=ft.FontWeight.BOLD),
+                ft.Text(playlist.source_label or "PLAYLIST", size=11, color=p.accent,
+                        weight=ft.FontWeight.BOLD),
                 ft.Text(playlist.title, size=22, weight=ft.FontWeight.BOLD, color=p.text,
                         max_lines=2, overflow=ft.TextOverflow.ELLIPSIS),
                 ft.Text(" · ".join(x for x in (playlist.channel, *counts) if x), size=13, color=p.muted),
                 *[ft.Text(n, size=12, color=p.warning) for n in notes],
+                *([ft.Container(notice_list(ctx, CATALOG_NOTICES, size=12), bgcolor=p.surface,
+                                border=ft.Border.all(1, p.outline), border_radius=8,
+                                padding=ft.Padding.symmetric(horizontal=12, vertical=8))]
+                  if self._catalog else []),
                 ft.Row(  # sem wrap: um filho expansível dentro de Wrap quebra o layout do Flutter
                     [
                         ft.OutlinedButton("Selecionar todos", icon=ft.Icons.DONE_ALL,
@@ -317,7 +353,8 @@ class PlaylistView:
                             on_action=show_queue)
             self._safe_update()
 
-        download_with_options(self._ctx, heading, start, title="Baixar seleção")
+        download_with_options(self._ctx, heading, start, title="Baixar seleção",
+                              notices=CATALOG_NOTICES[:2] if self._catalog else ())
 
     def _refresh_batch(self) -> None:
         batch = self._batches[-1] if self._batches else None

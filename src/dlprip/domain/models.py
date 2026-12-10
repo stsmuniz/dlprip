@@ -178,6 +178,8 @@ class Video:
     extractor: str | None = None  # ex.: "Youtube", "Vimeo", "Soundcloud", "Generic"
     is_live: bool = False
     view_count: int | None = None
+    official_audio: bool = False  # faixa oficial ("Provided to YouTube by ...")
+    file_stem: str | None = None  # nome do arquivo (sem extensão) no lugar do título do site
 
     @property
     def key(self) -> str:
@@ -204,6 +206,7 @@ UNAVAILABLE_AVAILABILITY = {
     "subscriber_only": "só para membros",
     "needs_auth": "requer login",
     "unavailable": "indisponível",
+    "no_match": "sem correspondência no YouTube",
 }
 PLACEHOLDER_TITLES = {"[private video]": "privado", "[deleted video]": "removido"}
 
@@ -227,6 +230,7 @@ class Playlist:
     channel: str | None = None
     thumbnail_url: str | None = None
     truncated: bool = False  # listagem limitada para playlists grandes
+    source_label: str | None = None  # ex.: "SPOTIFY · ÁLBUM"; None para playlists do site
 
     @property
     def unavailable_count(self) -> int:

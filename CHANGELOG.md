@@ -2,6 +2,16 @@
 
 ## Não lançado
 
+- **Links do Spotify, Deezer, Apple Music e TIDAL** (faixa, álbum ou playlist pública): o app lê só
+  a lista de faixas, sem login (embed do Spotify, API pública do Deezer, iTunes Lookup e página
+  pública do Apple Music, embed do TIDAL), e procura cada faixa no YouTube, até 4 buscas em paralelo
+  e com o progresso na tela. Um candidato só é aceito com artista presente, título equivalente e
+  duração compatível (±2,5%, mínimo 4 s), sem versões ao vivo, cover, remix etc. que a faixa não
+  mencione. A preferência é para as faixas oficiais. Faixas sem correspondência ficam marcadas e não
+  são baixadas. Os arquivos recebem o nome “Artistas - Título”. Links curtos (`spotify.link`,
+  `link.deezer.com`) são resolvidos. Amazon Music é recusado com o motivo.
+- Avisos para esses links, no app (na lista e no diálogo de download) e no site: é preciso ter
+  direito de uso das músicas, e a qualidade do áudio é a do YouTube, não a do serviço de origem.
 - Botão **voltar** na barra superior fora da tela inicial: do detalhe aberto pela pesquisa volta
   aos resultados; da fila e das configurações, à tela anterior; do restante, ao início
   (substitui o “Voltar aos resultados” do detalhe).

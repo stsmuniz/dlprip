@@ -7,8 +7,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
+from dlprip.application.catalog import ProgressFn, resolve_collection
 from dlprip.application.download_queue import AudioDownloader, DownloadQueue
 from dlprip.application.search import SearchSession
+from dlprip.domain.catalog import CatalogCollection
 from dlprip.domain.errors import DependencyError, InvalidInputError
 from dlprip.domain.jobs import DownloadBatch, DownloadJob
 from dlprip.domain.models import (
@@ -44,6 +46,10 @@ class MediaGateway(Protocol):
     def get_preview_source(self, url: str) -> PreviewSource: ...
 
 
+class CatalogReader(Protocol):
+    def read(self, url: str) -> CatalogCollection: ...
+
+
 class SettingsService:
     def __init__(self, repository: SettingsRepository):
         self._repo = repository
@@ -74,8 +80,10 @@ class AppServices:
         gateway_factory: Callable[[ToolPaths, CookieConfig | None], MediaGateway],
         downloader_factory: Callable[[ToolPaths, CookieConfig | None], AudioDownloader],
         fallback_output_dir: Callable[[], str | None] = lambda: None,
+        catalog_reader: CatalogReader | None = None,
     ):
         self.settings = settings
+        self._catalog_reader = catalog_reader
         self._fallback_output_dir = fallback_output_dir
         self._diagnostics = diagnostics
         self._gateway_factory = gateway_factory
@@ -167,6 +175,21 @@ class AppServices:
     async def get_playlist(self, url: str) -> Playlist:
         await self._ensure_report()
         return await asyncio.to_thread(self._gateway().get_playlist, url)
+
+    async def get_catalog_playlist(self, url: str, on_read: Callable[[CatalogCollection], None] | None = None,
+                                   progress: ProgressFn | None = None) -> Playlist:
+        """Faixa/álbum/playlist de um serviço com DRM: lê só a lista e procura cada faixa no
+        YouTube. Itens sem correspondência confiável voltam marcados como indisponíveis."""
+        if self._catalog_reader is None:
+            raise InvalidInputError("Links de serviços de streaming não são suportados nesta versão.")
+        await self._ensure_report()
+        collection = await asyncio.to_thread(self._catalog_reader.read, url)
+        if on_read is not None:
+            on_read(collection)
+        playlist = await resolve_collection(collection, self.search, progress)
+        log.info("catálogo %s: %d de %d faixas com correspondência", collection.service,
+                 len(playlist.entries) - playlist.unavailable_count, len(playlist.entries))
+        return playlist
 
     async def start_batch(self, title: str, videos: list[Video], output_dir: str | Path,
                           profile: AudioProfile) -> DownloadBatch:

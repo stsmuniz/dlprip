@@ -19,6 +19,7 @@ from dlprip.config.defaults import (
     system_music_dir,
     temp_dir,
 )
+from dlprip.infrastructure.catalog import CatalogReader
 from dlprip.infrastructure.diagnostics import DependencyDiagnostics
 from dlprip.infrastructure.filesystem import cleanup_stale_temp
 from dlprip.infrastructure.logging_setup import configure_logging, ensure_std_streams
@@ -37,6 +38,7 @@ def build_services() -> AppServices:
         gateway_factory=lambda tools, cookies: YtDlpGateway(tools, cookies),
         downloader_factory=lambda tools, cookies: YtDlpAudioDownloader(tools, temp_dir(), cookies=cookies),
         fallback_output_dir=system_music_dir,
+        catalog_reader=CatalogReader(),
     )
 
 
