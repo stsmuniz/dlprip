@@ -187,4 +187,4 @@ executável, em **Configurações → Sobre → Abrir licenças incluídas no ap
 - [x] M3 — pesquisa e resultados (grade responsiva, carregar mais, preview e download por cartão)
 - [x] M4 — playlists e fila (seleção, lotes, progresso agregado, cancelamento, itens indisponíveis)
 - [x] M5 — cookies opcionais (navegador ou cookies.txt, consentimento, uso só quando necessário)
-- [x] M6 — robustez e distribuição (release candidata 1.0.0-rc.1)
+- [x] M6 — robustez e distribuição (release candidata 1.0.0-rc.2)
