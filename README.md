@@ -182,13 +182,15 @@ regenere os derivados com `uv run python scripts/gerar_logos.py`:
 - `ui_smoke_search.py <pasta> "<termos>" [pasta_download]` — pesquisa: grade, carregar mais, preview, detalhe, download pelo cartão
 - `ui_smoke_playlist.py <pasta> <URL_playlist> <pasta_download> [URL_video_com_list]` — playlist: seleção, lote, progresso agregado, cancelamento
 - `ui_smoke_cookies.py <pasta>` — autenticação opcional com cookies.txt falso (não lê cookies reais)
+- `site_screenshots.py [pasta_saida] [pasta_download]`: recria as capturas do site e o `og.jpg` com o app real (padrão: `site/assets/img`)
 - `ui_smoke_catalog.py <pasta> <URL_spotify_deezer_apple_tidal>` — link de catálogo com DRM: progresso da busca, lista com avisos e diálogo de download (não baixa nada)
 - `ui_smoke_folder.py <pasta> [pasta_escolhida]` — escolher a pasta no detalhe libera o “Baixar áudio” na tela (vídeo falso, sem rede)
 
 ### Página do projeto (`site/`)
 Landing page estática publicada no GitHub Pages pelo workflow `.github/workflows/pages.yml` a cada
 push em `site/`. Para ver localmente: `python -m http.server -d site 8000`. As capturas de tela em
-`site/assets/img/` vêm do app rodando com conteúdo livre (filmes abertos da Blender, CC BY).
+`site/assets/img/` vêm do app rodando com conteúdo livre (filmes abertos da Blender, CC BY) e são
+geradas por `spikes/site_screenshots.py` (veja a lista de ferramentas acima).
 
 ## Licença
 O DLPRIP é software livre sob a [licença MIT](LICENSE). Os componentes de terceiros têm
