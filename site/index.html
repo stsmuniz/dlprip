@@ -53,13 +53,15 @@
           </p>
           <div class="cta">
             <a class="btn btn-primary" id="download-btn"
-               href="https://github.com/stsmuniz/dlprip/releases/download/v1.0.0rc1/DLPRIP-1.0.0rc1-windows-x64.zip">
+               href="https://github.com/stsmuniz/dlprip/releases/download/v1.0.0-rc.2/DLPRIP-1.0.0-rc.2-windows-x64-setup.exe">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zm14-9h-4V3H9v8H5l7 7 7-7z"/></svg>
               Baixar para Windows
             </a>
             <a class="btn btn-ghost" href="https://github.com/stsmuniz/dlprip">Ver o código no GitHub</a>
           </div>
-          <p class="meta" id="download-meta">Versão 1.0.0-rc.1 (release candidata) · arquivo .zip de 182 MB · não precisa instalar</p>
+          <p class="meta" id="download-meta">Versão 1.0.0-rc.2 (release candidata) · instalador de 148 MB · não pede administrador</p>
+          <p class="meta" id="portable-meta">Prefere não instalar? Baixe a
+             <a id="portable-link" href="https://github.com/stsmuniz/dlprip/releases/download/v1.0.0-rc.2/DLPRIP-1.0.0-rc.2-windows-x64.zip">versão portátil (.zip)</a>.</p>
         </div>
         <figure class="window hero-shot">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -96,8 +98,8 @@
             <p>Marque os itens que quer e baixe todos de uma vez, com o progresso do lote na fila.</p>
           </li>
           <li>
-            <h3>Nada para instalar</h3>
-            <p>O FFmpeg e o Deno, que o app usa para converter o áudio, já vêm junto. É só extrair e abrir.</p>
+            <h3>Pronto para usar</h3>
+            <p>O FFmpeg e o Deno, que o app usa para converter o áudio, já vêm junto. É só instalar e abrir, sem permissão de administrador.</p>
           </li>
           <li>
             <h3>Privado</h3>
@@ -273,33 +275,38 @@
     <section class="section alt" id="instalar" aria-labelledby="instalar-titulo">
       <div class="wrap">
         <h2 id="instalar-titulo">Baixar e instalar</h2>
-        <p class="section-lead">Para Windows 10 e 11 de 64 bits. Não precisa de instalador nem de permissão de administrador.</p>
+        <p class="section-lead">Para Windows 10 e 11 de 64 bits. Não precisa de permissão de administrador.</p>
         <div class="install">
           <ol class="install-steps">
             <li>
-              <h3>Baixe o arquivo .zip</h3>
+              <h3>Baixe o instalador</h3>
               <p>Use o botão <a href="#" class="js-download-link">Baixar para Windows</a> ou escolha uma versão na
                  <a href="https://github.com/stsmuniz/dlprip/releases">página de versões</a>.</p>
             </li>
             <li>
-              <h3>Extraia a pasta</h3>
-              <p>Clique com o botão direito no arquivo, escolha <b>Extrair tudo…</b> e salve num lugar
-                 fácil, como <code>C:\Apps</code>.</p>
+              <h3>Execute e siga o assistente</h3>
+              <p>Dê dois cliques no arquivo baixado. Por padrão, o DLPRIP é instalado só para o seu usuário,
+                 sem pedir administrador; no assistente também dá para instalar para todos os usuários.</p>
             </li>
             <li>
               <h3>Abra o DLPRIP</h3>
-              <p>Dentro da pasta <code>DLPRIP</code>, dê dois cliques em <code>DLPRIP.exe</code>.
-                 Mantenha a pasta <code>tools</code> ao lado do executável.</p>
+              <p>Pelo menu Iniciar (ou pelo atalho na área de trabalho, se você marcou a opção). Para
+                 atualizar, basta rodar o instalador da versão nova; para desinstalar, use
+                 <b>Configurações → Aplicativos</b> do Windows.</p>
             </li>
           </ol>
           <aside class="note">
             <h3>O Windows mostrou um aviso?</h3>
-            <p>O executável ainda não tem assinatura digital, então o SmartScreen pode exibir
+            <p>O instalador e o executável ainda não têm assinatura digital, então o SmartScreen pode exibir
                “O Windows protegeu o computador”. Clique em <b>Mais informações</b> e depois em
                <b>Executar assim mesmo</b>.</p>
             <p>Alguns antivírus também podem acusar um falso positivo. O código é aberto e pode ser
                conferido no GitHub. Veja a
                <a href="https://github.com/stsmuniz/dlprip/blob/master/docs/SOLUCAO_DE_PROBLEMAS.md">solução de problemas</a>.</p>
+            <h3>Prefere não instalar?</h3>
+            <p>Baixe a <a href="#" class="js-portable-link">versão portátil (.zip)</a>, extraia a pasta
+               (botão direito → <b>Extrair tudo…</b>) e abra <code>DLPRIP.exe</code>, mantendo a pasta
+               <code>tools</code> ao lado do executável.</p>
           </aside>
         </div>
       </div>
