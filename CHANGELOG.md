@@ -4,15 +4,14 @@ O projeto segue o [Versionamento Semântico 2.0.0](https://semver.org/lang/pt-BR
 
 ## Não lançado
 
+## 1.0.0-rc.2 — release candidata
+
 - **Instalador para Windows** (Inno Setup 6), gerado pelo build ao lado do zip portátil:
   `DLPRIP-<versão>-windows-x64-setup.exe`. Instala por usuário, sem administrador (com opção de
   instalar para todos os usuários), cria o atalho no menu Iniciar (o da área de trabalho é opcional),
   mostra a licença e o aviso de uso responsável, fecha o app aberto antes de atualizar e remove
   arquivos de versões anteriores. A desinstalação apaga os temporários e pergunta se deve remover
   também as configurações e os logs.
-
-## 1.0.0-rc.2 — release candidata
-
 - Adotado o **Versionamento Semântico**: as versões passam a ser escritas como `1.0.0-rc.2` (a
   anterior usava a forma da PEP 440, `1.0.0rc1`). O build recusa versões fora do padrão e deriva
   delas a versão de arquivo do Windows. As tags seguem o formato `vX.Y.Z[-pré-release]`.
